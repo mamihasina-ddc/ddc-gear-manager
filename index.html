@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>DDC Gear Manager (Supabase Ready)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#121212;color:#fff;margin:0}
+    header{padding:16px 20px;border-bottom:2px solid #ff6b35;background:rgba(0,0,0,.25)}
+    h1{margin:0;color:#ff6b35}
+    .container{max-width:1200px;margin:0 auto;padding:16px}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px}
+    .btn{background:#ff6b35;border:none;color:#fff;font-weight:800;border-radius:10px;padding:10px 14px;cursor:pointer}
+    .btn.secondary{background:#444}
+    input,select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff}
+    label{display:block;margin:8px 0 6px;color:#ff6b35;font-weight:800}
+    nav{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+    nav .btn{padding:8px 12px}
+    .hidden{display:none !important}
+    .muted{color:rgba(255,255,255,.75)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-weight:800;font-size:.85em}
+  </style>
+</head>
+<body>
+<header>
+  <h1>DDC Gear Manager — Supabase</h1>
+  <div class="muted">Shared multi-user + Verifier on Checkout/Return</div>
+</header>
+
+<div class="container">
+
+  <!-- AUTH -->
+  <div id="authBox" class="card">
+    <h3 style="color:#ff6b35;margin:0 0 8px;">Sign in</h3>
+    <div class="row">
+      <div style="flex:1 1 280px">
+        <label>Email</label>
+        <input id="email" type="email" placeholder="name@company.com" />
+      </div>
+      <div style="flex:0 0 auto;align-self:end">
+        <button class="btn" onclick="signIn()">Send Magic Link</button>
+      </div>
+    </div>
+    <div class="muted" style="margin-top:8px;">
+      Uses Supabase Email OTP (magic link). Open the link on the same device/browser.
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="appBox" class="hidden">
+    <div class="card row" style="justify-content:space-between;align-items:center">
+      <div>
+        <div class="pill">Logged in as</div>
+        <div id="who" style="font-weight:900;margin-top:6px;">—</div>
+      </div>
+      <div class="row" style="align-items:center">
+        <button class="btn secondary" onclick="loadAll()">Refresh</button>
+        <button class="btn secondary" onclick="signOut()">Sign out</button>
+      </div>
+    </div>
+
+    <nav>
+      <button class="btn" onclick="showPage('gear')">Gear</button>
+      <button class="btn" onclick="showPage('projects')">Projects</button>
+      <button class="btn" onclick="showPage('tracking')">Tracking</button>
+      <button class="btn" onclick="showPage('team')">Team</button>
+    </nav>
+
+    <!-- GEAR -->
+    <div id="page-gear" class="card">
+      <h3 style="color:#ff6b35;margin:0 0 8px;">Gear</h3>
+      <div class="row">
+        <div style="flex:1 1 260px">
+          <label>Name</label>
+          <input id="gearName" placeholder="Canon EOS C70" />
+        </div>
+        <div style="flex:1 1 220px">
+          <label>Category</label>
+          <select id="gearCategory">
+            <option>Camera</option><option>Audio</option><option>Lighting</option><option>Stabilization</option><option>Other</option>
+          </select>
+        </div>
+        <div style="flex:1 1 260px">
+          <label>Image URL</label>
+          <input id="gearImageUrl" placeholder="https://..." />
+        </div>
+        <div style="flex:0 0 auto;align-self:end">
+          <button class="btn" onclick="addGear()">Add</button>
+        </div>
+      </div>
+
+      <div id="gearList" class="grid" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- PROJECTS -->
+    <div id="page-projects" class="card hidden">
+      <h3 style="color:#ff6b35;margin:0 0 8px;">Projects</h3>
+
+      <div class="row">
+        <div style="flex:1 1 260px">
+          <label>Project Name</label>
+          <input id="projName" placeholder="Safari Documentary" />
+        </div>
+        <div style="flex:1 1 260px">
+          <label>Client</label>
+          <input id="projClient" placeholder="National Geographic" />
+        </div>
+        <div style="flex:1 1 200px">
+          <label>Status</label>
+          <select id="projStatus">
+            <option value="planning">planning</option>
+            <option value="active">active</option>
+            <option value="post">post</option>
+            <option value="completed">completed</option>
+          </select>
+        </div>
+        <div style="flex:1 1 220px">
+          <label>Leader</label>
+          <select id="projLeader"></select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1 1 220px">
+          <label>Field Start</label>
+          <input id="projFieldStart" type="date" />
+        </div>
+        <div style="flex:1 1 220px">
+          <label>Field End</label>
+          <input id="projFieldEnd" type="date" />
+        </div>
+        <div style="flex:0 0 auto;align-self:end">
+          <button class="btn" onclick="addProject()">Create Project</button>
+        </div>
+      </div>
+
+      <div id="projectList" class="grid" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- TRACKING -->
+    <div id="page-tracking" class="card hidden">
+      <h3 style="color:#ff6b35;margin:0 0 8px;">Tracking</h3>
+      <div class="muted">Book / Checkout / Return uses RPCs (race-safe). Verifier is required for checkout/return.</div>
+      <div id="trackingList" class="grid" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- TEAM -->
+    <div id="page-team" class="card hidden">
+      <h3 style="color:#ff6b35;margin:0 0 8px;">Team (profiles)</h3>
+      <div class="muted">Profiles are stored in <code>public.profiles</code>.</div>
+      <div id="teamList" class="grid" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================
+  // SUPABASE CONFIG
+  // =========================
+  const SUPABASE_URL = "https://pxfuybgsmsaxmewyuogp.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_vMc9o1aszsI5BjDWLhw9rQ_ODQLdpF7";
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // In-memory app state (loaded from Supabase)
+  let me = null;
+  let profiles = [];
+  let gear = [];
+  let projects = [];
+  let bookings = [];
+
+  function showPage(name){
+    ["gear","projects","tracking","team"].forEach(p=>{
+      document.getElementById("page-"+p).classList.toggle("hidden", p !== name);
+    });
+  }
+
+  function fmt(d){ return d ? String(d) : "—"; }
+
+  // =========================
+  // AUTH
+  // =========================
+  async function signIn(){
+    const email = document.getElementById("email").value.trim();
+    if(!email){ alert("Enter an email"); return; }
+    const { error } = await sb.auth.signInWithOtp({ email });
+    if(error){ alert(error.message); return; }
+    alert("Magic link sent. Open it in the same browser.");
+  }
+
+  async function signOut(){
+    await sb.auth.signOut();
+    location.reload();
+  }
+
+  async function ensureProfile(user){
+    // upsert a profile row if missing
+    const { data: existing } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+    if(existing) return;
+
+    const fullNameGuess = user.user_metadata?.full_name || (user.email?.split("@")[0] || "User");
+    await sb.from("profiles").insert({ id: user.id, full_name: fullNameGuess, role: "Crew" });
+  }
+
+  // =========================
+  // LOAD ALL
+  // =========================
+  async function loadAll(){
+    const u = (await sb.auth.getUser()).data.user;
+    if(!u) return;
+
+    // profiles
+    let r1 = await sb.from("profiles").select("*").order("full_name", { ascending:true });
+    profiles = r1.data || [];
+
+    // gear/projects/bookings
+    let [r2,r3,r4] = await Promise.all([
+      sb.from("gear").select("*").order("created_at", { ascending:false }),
+      sb.from("projects").select("*").order("created_at", { ascending:false }),
+      sb.from("bookings").select("*").order("created_at", { ascending:false }),
+    ]);
+    gear = r2.data || [];
+    projects = r3.data || [];
+    bookings = r4.data || [];
+
+    renderAll();
+  }
+
+  function renderAll(){
+    // leader dropdown
+    const leaderSel = document.getElementById("projLeader");
+    leaderSel.innerHTML = "";
+    profiles.forEach(p=>{
+      const o=document.createElement("option");
+      o.value=p.id;
+      o.textContent=`${p.full_name} (${p.role||"Crew"})`;
+      leaderSel.appendChild(o);
+    });
+
+    // gear list
+    const gearList = document.getElementById("gearList");
+    gearList.innerHTML = "";
+    gear.forEach(g=>{
+      gearList.innerHTML += `
+        <div class="card">
+          <div class="pill">${g.category}</div>
+          <h4 style="margin:8px 0 6px;">${g.name}</h4>
+          <div class="muted">${g.image_url ? g.image_url : ""}</div>
+          <div style="margin-top:10px;" class="row">
+            <button class="btn secondary" onclick="deleteGear('${g.id}')">Delete</button>
+          </div>
+        </div>
+      `;
+    });
+
+    // project list (+ quick batch actions UI)
+    const projectList = document.getElementById("projectList");
+    projectList.innerHTML = "";
+    projects.forEach(p=>{
+      projectList.innerHTML += `
+        <div class="card">
+          <div class="pill">${p.status}</div>
+          <h4 style="margin:8px 0 6px;">${p.name}</h4>
+          <div><strong>Client:</strong> ${p.client}</div>
+          <div class="muted">${fmt(p.field_start)} → ${fmt(p.field_end)}</div>
+
+          <label style="margin-top:10px;">Action gear</label>
+          <select id="gearPick-${p.id}">
+            ${gear.map(g=>`<option value="${g.id}">${g.name}</option>`).join("")}
+          </select>
+
+          <div class="row" style="margin-top:10px;">
+            <button class="btn" onclick="bookOne('${p.id}')">Book</button>
+            <button class="btn" onclick="checkoutOne('${p.id}')">Checkout</button>
+            <button class="btn" onclick="returnOne('${p.id}')">Return</button>
+          </div>
+
+          <label style="margin-top:10px;">Verifier (for checkout/return)</label>
+          <select id="verPick-${p.id}">
+            ${profiles.map(pr=>`<option value="${pr.id}">${pr.full_name}</option>`).join("")}
+          </select>
+        </div>
+      `;
+    });
+
+    // tracking list
+    const tracking = document.getElementById("trackingList");
+    tracking.innerHTML = "";
+    gear.forEach(g=>{
+      const b = bookings.find(x => x.gear_id === g.id && x.status !== "returned");
+      const proj = b ? projects.find(p=>p.id===b.project_id) : null;
+      const coV = b?.checkout_verified_by ? profiles.find(p=>p.id===b.checkout_verified_by)?.full_name : "—";
+      tracking.innerHTML += `
+        <div class="card">
+          <div class="pill">${b ? b.status : "available"}</div>
+          <h4 style="margin:8px 0 6px;">${g.name}</h4>
+          <div><strong>Project:</strong> ${proj ? proj.name : "—"}</div>
+          <div class="muted">${b ? `${b.start_date} → ${b.end_date}` : ""}</div>
+          ${b && b.status==="in-use" ? `<div class="muted">Verified by: <strong>${coV}</strong></div>` : ""}
+        </div>
+      `;
+    });
+
+    // team list
+    const teamList = document.getElementById("teamList");
+    teamList.innerHTML = "";
+    profiles.forEach(p=>{
+      teamList.innerHTML += `
+        <div class="card">
+          <div class="pill">${p.role || "Crew"}</div>
+          <h4 style="margin:8px 0 6px;">${p.full_name}</h4>
+          <div class="muted">${p.id}</div>
+        </div>
+      `;
+    });
+  }
+
+  // =========================
+  // CRUD: GEAR / PROJECTS
+  // =========================
+  async function addGear(){
+    const u = (await sb.auth.getUser()).data.user;
+    const payload = {
+      name: document.getElementById("gearName").value.trim(),
+      category: document.getElementById("gearCategory").value,
+      image_url: document.getElementById("gearImageUrl").value.trim() || null,
+      created_by: u.id
+    };
+    if(!payload.name){ alert("Enter gear name"); return; }
+    const { error } = await sb.from("gear").insert(payload);
+    if(error){ alert(error.message); return; }
+    document.getElementById("gearName").value = "";
+    document.getElementById("gearImageUrl").value = "";
+    await loadAll();
+  }
+
+  async function deleteGear(id){
+    if(!confirm("Delete gear?")) return;
+    const { error } = await sb.from("gear").delete().eq("id", id);
+    if(error){ alert(error.message); return; }
+    await loadAll();
+  }
+
+  async function addProject(){
+    const u = (await sb.auth.getUser()).data.user;
+    const payload = {
+      name: document.getElementById("projName").value.trim(),
+      client: document.getElementById("projClient").value.trim(),
+      status: document.getElementById("projStatus").value,
+      leader_id: document.getElementById("projLeader").value || null,
+      field_start: document.getElementById("projFieldStart").value,
+      field_end: document.getElementById("projFieldEnd").value,
+      created_by: u.id
+    };
+    if(!payload.name || !payload.client || !payload.field_start || !payload.field_end){
+      alert("Fill project name, client, start, end"); return;
+    }
+    const { error } = await sb.from("projects").insert(payload);
+    if(error){ alert(error.message); return; }
+    document.getElementById("projName").value = "";
+    document.getElementById("projClient").value = "";
+    await loadAll();
+  }
+
+  // =========================
+  // BOOKINGS via RPC (race-safe)
+  // =========================
+  async function bookOne(projectId){
+    const u = (await sb.auth.getUser()).data.user;
+    const gearId = document.getElementById(`gearPick-${projectId}`).value;
+    const p = projects.find(x=>x.id===projectId);
+    if(!p){ alert("Project not found"); return; }
+    const { error } = await sb.rpc("rpc_book_gear", {
+      p_gear_id: gearId,
+      p_project_id: projectId,
+      p_start: p.field_start,
+      p_end: p.field_end,
+      p_actor: u.id
+    });
+    if(error){ alert(error.message); return; }
+    await loadAll();
+  }
+
+  async function checkoutOne(projectId){
+    const u = (await sb.auth.getUser()).data.user;
+    const gearId = document.getElementById(`gearPick-${projectId}`).value;
+    const verifierId = document.getElementById(`verPick-${projectId}`).value;
+    const { error } = await sb.rpc("rpc_checkout_gear_now", {
+      p_gear_id: gearId,
+      p_project_id: projectId,
+      p_actor: u.id,
+      p_verifier: verifierId
+    });
+    if(error){ alert(error.message); return; }
+    await loadAll();
+  }
+
+  async function returnOne(projectId){
+    const u = (await sb.auth.getUser()).data.user;
+    const gearId = document.getElementById(`gearPick-${projectId}`).value;
+    const verifierId = document.getElementById(`verPick-${projectId}`).value;
+
+    // find active booking for this gear+project
+    const b = bookings.find(x => x.project_id===projectId && x.gear_id===gearId && x.status!=="returned");
+    if(!b){ alert("No active booking for that gear in this project"); return; }
+
+    const { error } = await sb.rpc("rpc_return_booking", {
+      p_booking_id: b.id,
+      p_actor: u.id,
+      p_verifier: verifierId
+    });
+    if(error){ alert(error.message); return; }
+    await loadAll();
+  }
+
+  // =========================
+  // BOOT
+  // =========================
+  (async function boot(){
+    const { data } = await sb.auth.getSession();
+    const session = data.session;
+
+    if(!session){
+      document.getElementById("authBox").classList.remove("hidden");
+      document.getElementById("appBox").classList.add("hidden");
+      return;
+    }
+
+    me = session.user;
+    document.getElementById("who").textContent = me.email || me.id;
+
+    document.getElementById("authBox").classList.add("hidden");
+    document.getElementById("appBox").classList.remove("hidden");
+
+    await ensureProfile(me);
+    await loadAll();
+    showPage("gear");
+  })();
+</script>
+</body>
+</html>
