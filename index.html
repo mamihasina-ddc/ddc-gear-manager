@@ -3,45 +3,185 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-  <title>DDC Gear Manager (Supabase)</title>
+  <title>DDC Gear Manager</title>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#121212;color:#fff;margin:0}
-    header{padding:16px 20px;border-bottom:2px solid #ff6b35;background:rgba(0,0,0,.25)}
-    h1{margin:0;color:#ff6b35}
+    :root{
+      /* DDC brand (tweak if you want it slightly warmer/cooler) */
+      --brand: #F2C100;          /* logo yellow */
+      --bg: #121212;
+      --card: rgba(255,255,255,.06);
+      --line: rgba(255,255,255,.12);
+      --text: #ffffff;
+      --muted: rgba(255,255,255,.75);
+      --muted2: rgba(255,255,255,.55);
+      --danger: #ff5c5c;
+      --ok: #4caf50;
+      --warn: #ffb300;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:var(--text);margin:0}
+    header{
+      padding:14px 18px;
+      border-bottom:2px solid var(--brand);
+      background:rgba(0,0,0,.25);
+      position:sticky; top:0; z-index:5;
+      backdrop-filter: blur(8px);
+    }
+    .headerRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .brandLeft{display:flex;align-items:center;gap:12px}
+    .logo{height:34px;width:auto;display:block}
+    h1{margin:0;color:var(--brand);font-size:18px;letter-spacing:.2px}
+    .sub{color:var(--muted);font-size:13px;margin-top:2px}
     .container{max-width:1200px;margin:0 auto;padding:16px}
+
     .row{display:flex;gap:12px;flex-wrap:wrap}
-    .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px}
-    .btn{background:#ff6b35;border:none;color:#fff;font-weight:800;border-radius:10px;padding:10px 14px;cursor:pointer}
-    .btn.secondary{background:#444}
-    input,select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff}
-    label{display:block;margin:8px 0 6px;color:#ff6b35;font-weight:800}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+      box-shadow: var(--shadow);
+    }
+    .pill{
+      display:inline-block;padding:4px 10px;border-radius:999px;
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.14);
+      font-weight:900;font-size:.85em
+    }
+    .pill.brand{background: rgba(242,193,0,.16); border-color: rgba(242,193,0,.35); color: var(--brand)}
+    .pill.ok{background: rgba(76,175,80,.15); border-color: rgba(76,175,80,.35); color: #b7ffbf}
+    .pill.warn{background: rgba(255,179,0,.14); border-color: rgba(255,179,0,.35); color: #ffd48a}
+    .pill.bad{background: rgba(255,92,92,.14); border-color: rgba(255,92,92,.35); color: #ffc0c0}
+
+    .btn{
+      background:var(--brand);
+      border:none;color:#1a1a1a;
+      font-weight:950;
+      border-radius:12px;
+      padding:10px 14px;
+      cursor:pointer;
+      transition: transform .08s ease;
+    }
+    .btn:active{transform: scale(.98)}
+    .btn.secondary{background:#444;color:#fff;font-weight:800}
+    .btn.danger{background: var(--danger); color:#1a1a1a}
+    .btn.ghost{background: transparent;color: var(--brand); border:1px solid rgba(242,193,0,.45)}
+
+    input,select,textarea{
+      width:100%;
+      padding:10px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.2);
+      background:rgba(255,255,255,.08);
+      color:#fff;
+      box-sizing:border-box;
+    }
+    textarea{min-height:84px; resize: vertical;}
+    label{display:block;margin:10px 0 6px;color:var(--brand);font-weight:950}
+    .muted{color:var(--muted)}
+    .muted2{color:var(--muted2);font-size:13px}
+    .hidden{display:none!important}
+
     nav{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
     nav .btn{padding:8px 12px}
-    .hidden{display:none !important}
-    .muted{color:rgba(255,255,255,.75)}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-    .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-weight:800;font-size:.85em}
-    img.thumb{width:100%;max-height:180px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,.12);margin-top:10px}
-    code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:8px}
+
+    .thumb{
+      width:100%;max-height:170px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.12);margin-top:10px
+    }
+
+    .topTools{
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between
+    }
+    .searchBar{
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center;flex:1 1 520px
+    }
+    .searchBar input{flex: 1 1 260px}
+    .searchBar select{width:auto;min-width:160px}
+
+    /* Modal */
+    .modalOverlay{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.65);
+      display:flex;align-items:flex-end;justify-content:center;
+      padding:16px;
+      z-index: 50;
+    }
+    .modal{
+      width:min(980px, 100%);
+      max-height: 92vh;
+      overflow:auto;
+      background: #171717;
+      border:1px solid rgba(255,255,255,.16);
+      border-radius:18px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.65);
+      padding:14px;
+    }
+    .modalHeader{
+      display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+      position: sticky; top:0; background:#171717; padding-bottom:10px; z-index:3;
+      border-bottom:1px solid rgba(255,255,255,.12);
+    }
+    .modalTitle{margin:0;color:var(--brand)}
+    .modalBody{padding-top:10px}
+    .divider{height:1px;background:rgba(255,255,255,.12);margin:10px 0}
+
+    /* Multi-select list */
+    .checkList{
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:14px;
+      padding:10px;
+      background: rgba(255,255,255,.05);
+      max-height: 220px;
+      overflow:auto;
+    }
+    .checkRow{
+      display:flex;gap:10px;align-items:flex-start;
+      padding:8px;border-radius:12px;
+    }
+    .checkRow:hover{background: rgba(255,255,255,.05)}
+    .checkRow input{width:18px;height:18px;margin-top:2px}
+    .mini{font-size:12px;color:var(--muted2)}
   </style>
 </head>
+
 <body>
 <header>
-  <h1>DDC Gear Manager — Supabase</h1>
-  <div class="muted">Password login • Camera upload • Verifier on checkout/return • Audit CSV</div>
+  <div class="headerRow">
+    <div class="brandLeft">
+      <img class="logo" alt="DDC Logo"
+        src="https://cdn.prod.website-files.com/5ff4c6762ab1ea241fa6eecf/6103496324990247e3ae1da0_Logo_1-p-500.png" />
+      <div>
+        <h1>DDC Gear & Projects</h1>
+        <div class="sub">Supabase • Password login • Gear movements • Batch project checkout/return • Audit export</div>
+      </div>
+    </div>
+
+    <div class="row" style="align-items:center">
+      <span class="pill brand">Logged in</span>
+      <div id="who" style="font-weight:950">—</div>
+      <button class="btn secondary" onclick="loadAll()">Refresh</button>
+      <button class="btn secondary" onclick="signOut()">Sign out</button>
+    </div>
+  </div>
 </header>
 
 <div class="container">
 
   <!-- AUTH -->
   <div id="authBox" class="card">
-    <h3 style="color:#ff6b35;margin:0 0 8px;">Sign in</h3>
+    <h3 style="margin:0 0 6px;color:var(--brand)">Sign in</h3>
+    <div class="muted">Email + password (no magic links)</div>
 
     <label>Email</label>
-    <input id="email" type="email" placeholder="name@company.com" />
+    <input id="email" type="email" placeholder="name@ddc..." />
 
-    <label style="margin-top:10px;">Password</label>
+    <label>Password</label>
     <input id="password" type="password" placeholder="••••••••" />
 
     <div class="row" style="margin-top:12px;">
@@ -49,144 +189,112 @@
       <button class="btn secondary" onclick="signInPassword()">Sign in</button>
     </div>
 
-    <div class="muted" style="margin-top:8px;">
-      Use <b>Sign up</b> once, then <b>Sign in</b>. (No magic links needed.)
+    <div class="muted2" style="margin-top:10px">
+      Tip: create accounts for the team once, then they just sign in.
     </div>
   </div>
 
   <!-- APP -->
   <div id="appBox" class="hidden">
-    <div class="card row" style="justify-content:space-between;align-items:center">
-      <div>
-        <div class="pill">Logged in as</div>
-        <div id="who" style="font-weight:900;margin-top:6px;">—</div>
-      </div>
-      <div class="row" style="align-items:center">
-        <button class="btn secondary" onclick="loadAll()">Refresh</button>
-        <button class="btn secondary" onclick="signOut()">Sign out</button>
-      </div>
-    </div>
-
     <nav>
       <button class="btn" onclick="showPage('gear')">Gear</button>
       <button class="btn" onclick="showPage('projects')">Projects</button>
-      <button class="btn" onclick="showPage('tracking')">Tracking</button>
-      <button class="btn" onclick="showPage('audit')">Audit</button>
-      <button class="btn" onclick="showPage('team')">Team</button>
+      <button class="btn secondary" onclick="showPage('tracking')">Tracking</button>
+      <button class="btn secondary" onclick="showPage('audit')">Audit</button>
+      <button class="btn secondary" onclick="showPage('team')">Team</button>
     </nav>
 
-    <!-- GEAR -->
+    <!-- GEAR PAGE -->
     <div id="page-gear" class="card">
-      <h3 style="color:#ff6b35;margin:0 0 8px;">Gear</h3>
-
-      <div class="row">
-        <div style="flex:1 1 260px">
-          <label>Name</label>
-          <input id="gearName" placeholder="Canon EOS C70" />
+      <div class="topTools">
+        <div>
+          <h3 style="margin:0;color:var(--brand)">Gear</h3>
+          <div class="muted2">Search first. Results below. Tap a gear to edit.</div>
         </div>
-
-        <div style="flex:1 1 220px">
-          <label>Category</label>
-          <select id="gearCategory">
-            <option>Camera</option>
-            <option>Audio</option>
-            <option>Lighting</option>
-            <option>Stabilization</option>
-            <option>Other</option>
-          </select>
-        </div>
-
-        <div style="flex:1 1 260px">
-          <label>Image URL (optional)</label>
-          <input id="gearImageUrl" placeholder="https://..." />
-        </div>
-
-        <div style="flex:1 1 260px">
-          <label>Photo (camera / file)</label>
-          <input id="gearPhoto" type="file" accept="image/*" capture="environment" />
-          <div class="muted" style="margin-top:6px;">Uploads to bucket: <code>gear-photos</code></div>
-        </div>
-
-        <div style="flex:0 0 auto;align-self:end">
-          <button class="btn" onclick="addGear()">Add</button>
-        </div>
+        <button class="btn" onclick="openGearModal(null)">+ Add New Gear</button>
       </div>
 
-      <div id="gearList" class="grid" style="margin-top:12px;"></div>
+      <!-- Filter / Search FIRST -->
+      <div class="divider"></div>
+      <div class="searchBar">
+        <input id="gearSearch" placeholder="Search name / serial / location / project / user..." oninput="renderGear()" />
+        <select id="gearStatusFilter" onchange="renderGear()">
+          <option value="">All statuses</option>
+          <option value="in_store">In store</option>
+          <option value="checked_out">Checked out</option>
+          <option value="decommissioned">Decommissioned</option>
+        </select>
+        <select id="gearLocationFilter" onchange="renderGear()">
+          <option value="">All locations</option>
+        </select>
+        <select id="gearConditionFilter" onchange="renderGear()">
+          <option value="">All conditions</option>
+          <option value="excellent">Excellent</option>
+          <option value="used">Used</option>
+          <option value="needs_maintenance">Needs maintenance</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-weight:800">
+          <input id="showArchived" type="checkbox" onchange="renderGear()" style="width:18px;height:18px" />
+          Show archived
+        </label>
+      </div>
+
+      <div id="gearList" class="grid" style="margin-top:12px"></div>
     </div>
 
-    <!-- PROJECTS -->
+    <!-- PROJECTS PAGE -->
     <div id="page-projects" class="card hidden">
-      <h3 style="color:#ff6b35;margin:0 0 8px;">Projects</h3>
-
-      <div class="row">
-        <div style="flex:1 1 260px">
-          <label>Project Name</label>
-          <input id="projName" placeholder="Safari Documentary" />
+      <div class="topTools">
+        <div>
+          <h3 style="margin:0;color:var(--brand)">Projects</h3>
+          <div class="muted2">Create projects, pick destination, team members, affected gear. Batch checkout/return.</div>
         </div>
-        <div style="flex:1 1 260px">
-          <label>Client</label>
-          <input id="projClient" placeholder="National Geographic" />
-        </div>
-        <div style="flex:1 1 200px">
-          <label>Status</label>
-          <select id="projStatus">
-            <option value="planning">planning</option>
-            <option value="active">active</option>
-            <option value="post">post</option>
-            <option value="completed">completed</option>
-          </select>
-        </div>
-        <div style="flex:1 1 220px">
-          <label>Leader</label>
-          <select id="projLeader"></select>
-        </div>
+        <button class="btn" onclick="openProjectModal(null)">+ Create Project</button>
       </div>
 
-      <div class="row">
-        <div style="flex:1 1 220px">
-          <label>Field Start</label>
-          <input id="projFieldStart" type="date" />
-        </div>
-        <div style="flex:1 1 220px">
-          <label>Field End</label>
-          <input id="projFieldEnd" type="date" />
-        </div>
-        <div style="flex:0 0 auto;align-self:end">
-          <button class="btn" onclick="addProject()">Create Project</button>
-        </div>
-      </div>
-
-      <div class="muted" style="margin-top:8px;">
-        Actions are per project: <b>Book</b> (date range), <b>Checkout</b> (requires verifier), <b>Return</b> (requires verifier).
-      </div>
-
-      <div id="projectList" class="grid" style="margin-top:12px;"></div>
+      <div id="projectList" class="grid" style="margin-top:12px"></div>
     </div>
 
     <!-- TRACKING -->
     <div id="page-tracking" class="card hidden">
-      <h3 style="color:#ff6b35;margin:0 0 8px;">Tracking</h3>
-      <div class="muted">Shows current status (available / booked / in-use). Verifier shown for in-use items.</div>
-      <div id="trackingList" class="grid" style="margin-top:12px;"></div>
+      <h3 style="margin:0;color:var(--brand)">Tracking</h3>
+      <div class="muted2">Simple status overview (not fully redesigned yet).</div>
+      <div id="trackingList" class="grid" style="margin-top:12px"></div>
     </div>
 
     <!-- AUDIT -->
     <div id="page-audit" class="card hidden">
       <div class="row" style="justify-content:space-between;align-items:center">
-        <h3 style="color:#ff6b35;margin:0;">Audit Log</h3>
-        <button class="btn secondary" onclick="exportAuditCSV()">Export Audit CSV</button>
+        <h3 style="margin:0;color:var(--brand)">Audit Log</h3>
+        <button class="btn secondary" onclick="exportAuditCSV()">Export CSV</button>
       </div>
-      <div class="muted" style="margin-top:8px;">Latest 200 events shown here. Export gives up to 5000.</div>
-      <div id="auditList" style="margin-top:12px;"></div>
+      <div class="muted2" style="margin-top:8px">Movements (checkout/transfer/return) are stored inside <code>audit_log.note</code> as JSON.</div>
+      <div id="auditList" style="margin-top:12px"></div>
     </div>
 
     <!-- TEAM -->
     <div id="page-team" class="card hidden">
-      <h3 style="color:#ff6b35;margin:0 0 8px;">Team (profiles)</h3>
-      <div class="muted">Profiles are stored in <code>public.profiles</code>.</div>
-      <div id="teamList" class="grid" style="margin-top:12px;"></div>
+      <h3 style="margin:0;color:var(--brand)">Team</h3>
+      <div class="muted2">Profiles from <code>public.profiles</code> (used for verifier + team selection).</div>
+      <div id="teamList" class="grid" style="margin-top:12px"></div>
     </div>
+
+  </div>
+</div>
+
+<!-- MODALS -->
+<div id="modalOverlay" class="modalOverlay hidden" onclick="closeModalIfBackdrop(event)">
+  <div id="modal" class="modal" onclick="event.stopPropagation()">
+    <div class="modalHeader">
+      <div>
+        <h3 id="modalTitle" class="modalTitle">—</h3>
+        <div id="modalSubtitle" class="muted2">—</div>
+      </div>
+      <div class="row" style="align-items:center">
+        <button class="btn secondary" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+    <div id="modalBody" class="modalBody"></div>
   </div>
 </div>
 
@@ -198,7 +306,9 @@
   const SUPABASE_ANON_KEY = "sb_publishable_vMc9o1aszsI5BjDWLhw9rQ_ODQLdpF7";
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  // State
+  // =========================
+  // STATE
+  // =========================
   let me = null;
   let profiles = [];
   let gear = [];
@@ -210,8 +320,12 @@
     ["gear","projects","tracking","audit","team"].forEach(p=>{
       document.getElementById("page-"+p).classList.toggle("hidden", p !== name);
     });
+    if(name==="gear") renderGear();
+    if(name==="projects") renderProjects();
+    if(name==="tracking") renderTracking();
+    if(name==="audit") renderAudit();
+    if(name==="team") renderTeam();
   }
-  function fmt(d){ return d ? String(d) : "—"; }
 
   // =========================
   // AUTH (password)
@@ -219,10 +333,10 @@
   async function signUp(){
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
-    if(!email || !password) { alert("Enter email + password"); return; }
+    if(!email || !password) return alert("Enter email + password");
 
     const { error } = await sb.auth.signUp({ email, password });
-    if(error) { alert(error.message); return; }
+    if(error) return alert(error.message);
 
     alert("Account created. Now tap Sign in.");
   }
@@ -230,12 +344,12 @@
   async function signInPassword(){
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
-    if(!email || !password) { alert("Enter email + password"); return; }
+    if(!email || !password) return alert("Enter email + password");
 
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    if(error) { alert(error.message); return; }
+    if(error) return alert(error.message);
 
-    location.reload(); // boot() will pick up session
+    location.reload();
   }
 
   async function signOut(){
@@ -244,45 +358,34 @@
   }
 
   async function ensureProfile(user){
-    const { data: existing, error } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
-    if(error){ console.warn(error); }
+    const { data: existing } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
     if(existing) return;
-
     const fullNameGuess = user.user_metadata?.full_name || (user.email?.split("@")[0] || "User");
-    const { error: insErr } = await sb.from("profiles").insert({ id: user.id, full_name: fullNameGuess, role: "Crew" });
-    if(insErr){ console.warn(insErr); }
+    await sb.from("profiles").insert({ id: user.id, full_name: fullNameGuess, role: "Crew" });
   }
 
   // =========================
-  // LOAD ALL
+  // MODAL HELPERS
   // =========================
-  async function loadAll(){
-    const u = (await sb.auth.getUser()).data.user;
-    if(!u) return;
-
-    // profiles
-    const r1 = await sb.from("profiles").select("*").order("full_name", { ascending:true });
-    profiles = r1.data || [];
-
-    // gear/projects/bookings/audit
-    const [r2,r3,r4,r5] = await Promise.all([
-      sb.from("gear").select("*").order("created_at", { ascending:false }),
-      sb.from("projects").select("*").order("created_at", { ascending:false }),
-      sb.from("bookings").select("*").order("created_at", { ascending:false }),
-      sb.from("audit_log").select("*").order("created_at", { ascending:false }).limit(200),
-    ]);
-    gear = r2.data || [];
-    projects = r3.data || [];
-    bookings = r4.data || [];
-    auditRows = r5.data || [];
-
-    renderAll();
+  function openModal(title, subtitle, html){
+    document.getElementById("modalTitle").textContent = title;
+    document.getElementById("modalSubtitle").textContent = subtitle || "";
+    document.getElementById("modalBody").innerHTML = html;
+    document.getElementById("modalOverlay").classList.remove("hidden");
+  }
+  function closeModal(){
+    document.getElementById("modalOverlay").classList.add("hidden");
+    document.getElementById("modalBody").innerHTML = "";
+  }
+  function closeModalIfBackdrop(e){
+    if(e.target.id === "modalOverlay") closeModal();
   }
 
   // =========================
-  // AUDIT helper
+  // AUDIT
   // =========================
-  async function audit({ action, gearId=null, projectId=null, bookingId=null, verifierId=null, note=null }){
+  async function audit({ action, gearId=null, projectId=null, bookingId=null, verifierId=null, noteObj=null }){
+    const note = noteObj ? JSON.stringify(noteObj) : null;
     const u = (await sb.auth.getUser()).data.user;
     const { error } = await sb.from("audit_log").insert({
       action,
@@ -293,26 +396,17 @@
       booking_id: bookingId,
       note
     });
-    if(error){ console.warn("audit insert failed:", error.message); }
+    if(error) console.warn("audit insert failed:", error.message);
   }
 
   async function exportAuditCSV(){
-    const { data, error } = await sb
-      .from("audit_log")
-      .select("*")
-      .order("created_at", { ascending:false })
-      .limit(5000);
+    const { data, error } = await sb.from("audit_log").select("*").order("created_at", { ascending:false }).limit(5000);
+    if(error) return alert(error.message);
+    if(!data || data.length===0) return alert("No audit rows yet.");
 
-    if(error){ alert(error.message); return; }
-
-    const rows = data || [];
-    if(rows.length === 0){ alert("No audit rows yet."); return; }
-
-    const cols = Object.keys(rows[0]);
+    const cols = Object.keys(data[0]);
     const header = cols.join(",");
-    const csv = [header].concat(rows.map(r =>
-      cols.map(k => JSON.stringify(r[k] ?? "")).join(",")
-    )).join("\n");
+    const csv = [header].concat(data.map(r => cols.map(k => JSON.stringify(r[k] ?? "")).join(","))).join("\n");
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
@@ -324,7 +418,7 @@
   }
 
   // =========================
-  // STORAGE: Gear photo upload
+  // STORAGE: gear photo upload
   // =========================
   async function uploadGearPhoto(file){
     const u = (await sb.auth.getUser()).data.user;
@@ -334,10 +428,7 @@
     const safeExt = ["jpg","jpeg","png","webp","heic"].includes(ext) ? ext : "jpg";
     const path = `${u.id}/${Date.now()}.${safeExt}`;
 
-    const { error: upErr } = await sb.storage.from("gear-photos").upload(path, file, {
-      cacheControl: "3600",
-      upsert: false
-    });
+    const { error: upErr } = await sb.storage.from("gear-photos").upload(path, file, { cacheControl: "3600", upsert: false });
     if(upErr) throw upErr;
 
     const { data } = sb.storage.from("gear-photos").getPublicUrl(path);
@@ -345,269 +436,945 @@
   }
 
   // =========================
-  // RENDER
+  // LOAD
   // =========================
-  function renderAll(){
-    // leader dropdown
-    const leaderSel = document.getElementById("projLeader");
-    leaderSel.innerHTML = "";
-    profiles.forEach(p=>{
-      const o=document.createElement("option");
-      o.value=p.id;
-      o.textContent=`${p.full_name} (${p.role||"Crew"})`;
-      leaderSel.appendChild(o);
+  async function loadAll(){
+    const u = (await sb.auth.getUser()).data.user;
+    if(!u) return;
+
+    const [rProfiles, rGear, rProjects, rBookings, rAudit] = await Promise.all([
+      sb.from("profiles").select("*").order("full_name", {ascending:true}),
+      sb.from("gear").select("*").order("created_at", {ascending:false}),
+      sb.from("projects").select("*").order("created_at", {ascending:false}),
+      sb.from("bookings").select("*").order("created_at", {ascending:false}),
+      sb.from("audit_log").select("*").order("created_at", {ascending:false}).limit(200),
+    ]);
+
+    profiles = rProfiles.data || [];
+    gear = rGear.data || [];
+    projects = rProjects.data || [];
+    bookings = rBookings.data || [];
+    auditRows = rAudit.data || [];
+
+    // build location filter options
+    const locSel = document.getElementById("gearLocationFilter");
+    const locs = Array.from(new Set(gear.map(g => (g.location || "").trim()).filter(Boolean))).sort();
+    const current = locSel.value;
+    locSel.innerHTML = `<option value="">All locations</option>` + locs.map(l=>`<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join("");
+    if(locs.includes(current)) locSel.value = current;
+
+    renderGear();
+    renderProjects();
+    renderTracking();
+    renderAudit();
+    renderTeam();
+  }
+
+  // =========================
+  // GEAR RENDER (filtered results)
+  // =========================
+  function renderGear(){
+    const list = document.getElementById("gearList");
+    const q = (document.getElementById("gearSearch").value || "").toLowerCase().trim();
+    const status = document.getElementById("gearStatusFilter").value;
+    const loc = document.getElementById("gearLocationFilter").value;
+    const cond = document.getElementById("gearConditionFilter").value;
+    const showArchived = document.getElementById("showArchived").checked;
+
+    const filtered = gear.filter(g=>{
+      if(!showArchived && g.archived) return false;
+      if(status && g.status !== status) return false;
+      if(loc && (g.location || "") !== loc) return false;
+      if(cond && (g.condition || "") !== cond) return false;
+
+      if(q){
+        const projName = g.current_project_id ? (projects.find(p=>p.id===g.current_project_id)?.name || "") : "";
+        const userName = g.last_user_id ? (profiles.find(p=>p.id===g.last_user_id)?.full_name || "") : "";
+        const hay = [
+          g.name, g.serial_number, g.location, g.storage, g.status, g.condition, g.condition_note,
+          projName, userName
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
     });
 
-    // gear list
-    const gearList = document.getElementById("gearList");
-    gearList.innerHTML = "";
-    gear.forEach(g=>{
-      const img = g.image_url ? `<img class="thumb" src="${g.image_url}" alt="gear photo" />` : "";
-      gearList.innerHTML += `
-        <div class="card">
-          <div class="pill">${g.category}</div>
-          <h4 style="margin:8px 0 6px;">${g.name}</h4>
-          ${img}
-          <div class="row" style="margin-top:10px;">
-            <button class="btn secondary" onclick="deleteGear('${g.id}')">Delete</button>
-          </div>
-        </div>
-      `;
-    });
-
-    // project list (actions)
-    const projectList = document.getElementById("projectList");
-    projectList.innerHTML = "";
-    projects.forEach(p=>{
-      const leaderName = p.leader_id ? (profiles.find(x=>x.id===p.leader_id)?.full_name || "—") : "—";
-
-      projectList.innerHTML += `
-        <div class="card">
-          <div class="pill">${p.status}</div>
-          <h4 style="margin:8px 0 6px;">${p.name}</h4>
-          <div><strong>Client:</strong> ${p.client}</div>
-          <div><strong>Leader:</strong> ${leaderName}</div>
-          <div class="muted">${fmt(p.field_start)} → ${fmt(p.field_end)}</div>
-
-          <label style="margin-top:10px;">Pick gear</label>
-          <select id="gearPick-${p.id}">
-            ${gear.map(g=>`<option value="${g.id}">${g.name}</option>`).join("")}
-          </select>
-
-          <label style="margin-top:10px;">Verifier (for checkout/return)</label>
-          <select id="verPick-${p.id}">
-            ${profiles.map(pr=>`<option value="${pr.id}">${pr.full_name}</option>`).join("")}
-          </select>
-
-          <div class="row" style="margin-top:10px;">
-            <button class="btn" onclick="bookOne('${p.id}')">Book</button>
-            <button class="btn" onclick="checkoutOne('${p.id}')">Checkout</button>
-            <button class="btn" onclick="returnOne('${p.id}')">Return</button>
-          </div>
-        </div>
-      `;
-    });
-
-    // tracking list
-    const tracking = document.getElementById("trackingList");
-    tracking.innerHTML = "";
-    gear.forEach(g=>{
-      const b = bookings.find(x => x.gear_id === g.id && x.status !== "returned");
-      const proj = b ? projects.find(p=>p.id===b.project_id) : null;
-      const coV = b?.checkout_verified_by ? (profiles.find(p=>p.id===b.checkout_verified_by)?.full_name || "—") : "—";
-      const retV = b?.return_verified_by ? (profiles.find(p=>p.id===b.return_verified_by)?.full_name || "—") : "—";
-
-      tracking.innerHTML += `
-        <div class="card">
-          <div class="pill">${b ? b.status : "available"}</div>
-          <h4 style="margin:8px 0 6px;">${g.name}</h4>
-          <div><strong>Project:</strong> ${proj ? proj.name : "—"}</div>
-          <div class="muted">${b ? `${b.start_date} → ${b.end_date}` : ""}</div>
-          ${b && b.status==="in-use" ? `<div class="muted">Checkout verified by: <strong>${coV}</strong></div>` : ""}
-          ${b && b.status==="returned" ? `<div class="muted">Return verified by: <strong>${retV}</strong></div>` : ""}
-        </div>
-      `;
-    });
-
-    // audit list
-    const auditList = document.getElementById("auditList");
-    auditList.innerHTML = "";
-    if(auditRows.length === 0){
-      auditList.innerHTML = `<div class="muted">No audit rows yet.</div>`;
-    }else{
-      auditRows.forEach(a=>{
-        const actor = a.actor ? (profiles.find(p=>p.id===a.actor)?.full_name || a.actor) : "—";
-        const verifier = a.verifier ? (profiles.find(p=>p.id===a.verifier)?.full_name || a.verifier) : "—";
-        const when = a.created_at ? new Date(a.created_at).toLocaleString() : "—";
-        auditList.innerHTML += `
-          <div class="card" style="margin-bottom:10px;">
-            <div class="row" style="justify-content:space-between;align-items:center">
-              <div class="pill">${a.action}</div>
-              <div class="muted">${when}</div>
-            </div>
-            <div style="margin-top:8px;">
-              <div><strong>Actor:</strong> ${actor}</div>
-              <div><strong>Verifier:</strong> ${verifier}</div>
-              ${a.note ? `<div class="muted" style="margin-top:6px;">${a.note}</div>` : ``}
-            </div>
-          </div>
-        `;
-      });
+    list.innerHTML = "";
+    if(filtered.length === 0){
+      list.innerHTML = `<div class="muted">No gear matches your filters.</div>`;
+      return;
     }
 
-    // team list
-    const teamList = document.getElementById("teamList");
-    teamList.innerHTML = "";
-    profiles.forEach(p=>{
-      teamList.innerHTML += `
-        <div class="card">
-          <div class="pill">${p.role || "Crew"}</div>
-          <h4 style="margin:8px 0 6px;">${p.full_name}</h4>
-          <div class="muted">${p.id}</div>
+    filtered.forEach(g=>{
+      const proj = g.current_project_id ? projects.find(p=>p.id===g.current_project_id) : null;
+      const user = g.last_user_id ? profiles.find(p=>p.id===g.last_user_id) : null;
+
+      const statusPill = pillForGearStatus(g.status);
+      const img = g.image_url ? `<img class="thumb" src="${g.image_url}" alt="gear" />` : "";
+
+      list.innerHTML += `
+        <div class="card" style="cursor:pointer" onclick="openGearModal('${g.id}')">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <div class="pill ${statusPill.cls}">${statusPill.txt}</div>
+            ${g.archived ? `<div class="pill bad">Archived</div>` : ``}
+          </div>
+
+          <h4 style="margin:10px 0 6px;">${escapeHtml(g.name || "—")}</h4>
+          ${img}
+
+          <div style="margin-top:10px">
+            <div><span class="muted2">Location:</span> <b>${escapeHtml(g.location || "—")}</b></div>
+            <div><span class="muted2">User:</span> <b>${escapeHtml(user?.full_name || "—")}</b></div>
+            <div><span class="muted2">Project:</span> <b>${escapeHtml(proj?.name || "—")}</b></div>
+          </div>
+
+          <div class="row" style="margin-top:10px;align-items:center" onclick="event.stopPropagation()">
+            <button class="btn secondary" onclick="openMovementModal('${g.id}','checkout')">Checkout</button>
+            <button class="btn secondary" onclick="openMovementModal('${g.id}','transfer')">Transfer</button>
+            <button class="btn secondary" onclick="openMovementModal('${g.id}','return')">Return</button>
+            <button class="btn danger" onclick="archiveGear('${g.id}')">Archive</button>
+          </div>
         </div>
       `;
     });
   }
 
+  function pillForGearStatus(status){
+    if(status === "checked_out") return { cls:"warn", txt:"Checked out" };
+    if(status === "decommissioned") return { cls:"bad", txt:"Decommissioned" };
+    return { cls:"ok", txt:"In store" };
+  }
+
   // =========================
-  // CRUD: Gear / Projects
+  // GEAR MODAL (Add/Edit)
   // =========================
-  async function addGear(){
+  function openGearModal(gearId){
+    const isEdit = !!gearId;
+    const g = isEdit ? gear.find(x=>x.id===gearId) : null;
+
+    const locked = isEdit ? "disabled" : "";
+    const title = isEdit ? "Edit Gear" : "Add New Gear";
+    const subtitle = isEdit ? "Update gear details. Location + user are locked here. Use Movement for changes." : "Create a new gear item with photo or URL.";
+
+    const conditionOptions = ["excellent","used","needs_maintenance"].map(v=>{
+      const sel = (g?.condition===v) ? "selected" : "";
+      return `<option value="${v}" ${sel}>${v.replace("_"," ")}</option>`;
+    }).join("");
+
+    const statusOptions = [
+      {v:"in_store", t:"In store"},
+      {v:"checked_out", t:"Checked out"},
+      {v:"decommissioned", t:"Decommissioned"},
+    ].map(o=>{
+      const sel = (g?.status===o.v) ? "selected" : "";
+      return `<option value="${o.v}" ${sel}>${o.t}</option>`;
+    }).join("");
+
+    const projectOptions = `<option value="">—</option>` + projects.map(p=>{
+      const sel = (g?.current_project_id===p.id) ? "selected" : "";
+      return `<option value="${p.id}" ${sel}>${escapeHtml(p.name)}</option>`;
+    }).join("");
+
+    const userOptions = `<option value="">—</option>` + profiles.map(p=>{
+      const sel = (g?.last_user_id===p.id) ? "selected" : "";
+      return `<option value="${p.id}" ${sel}>${escapeHtml(p.full_name)}</option>`;
+    }).join("");
+
+    openModal(title, subtitle, `
+      <div class="row">
+        <div style="flex:1 1 320px">
+          <label>Name</label>
+          <input id="m_gear_name" value="${escapeAttr(g?.name || "")}" placeholder="Sony FX6" />
+        </div>
+
+        <div style="flex:1 1 220px">
+          <label>Category</label>
+          <select id="m_gear_cat">
+            ${["Camera","Audio","Lighting","Stabilization","Other"].map(c=>{
+              const sel = (g?.category===c) ? "selected" : "";
+              return `<option ${sel}>${c}</option>`;
+            }).join("")}
+          </select>
+        </div>
+
+        <div style="flex:1 1 240px">
+          <label>Serial Number</label>
+          <input id="m_gear_serial" value="${escapeAttr(g?.serial_number || "")}" placeholder="SN1234..." />
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1 1 260px">
+          <label>Location ${isEdit ? '<span class="muted2">(locked)</span>' : ''}</label>
+          <input id="m_gear_location" value="${escapeAttr(g?.location || "")}" placeholder="DDC Office" ${locked}/>
+        </div>
+
+        <div style="flex:1 1 260px">
+          <label>Storage (optional)</label>
+          <input id="m_gear_storage" value="${escapeAttr(g?.storage || "")}" placeholder="Case A / Shelf 2" />
+        </div>
+
+        <div style="flex:1 1 260px">
+          <label>Status</label>
+          <select id="m_gear_status">${statusOptions}</select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1 1 260px">
+          <label>Condition</label>
+          <select id="m_gear_condition">
+            <option value="">—</option>
+            ${conditionOptions}
+          </select>
+        </div>
+        <div style="flex:2 1 520px">
+          <label>Condition note (custom)</label>
+          <input id="m_gear_condition_note" value="${escapeAttr(g?.condition_note || "")}" placeholder="e.g. small scratch on handle" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1 1 320px">
+          <label>Project (when checked out)</label>
+          <select id="m_gear_project">${projectOptions}</select>
+        </div>
+
+        <div style="flex:1 1 320px">
+          <label>User / last user ${isEdit ? '<span class="muted2">(locked)</span>' : ''}</label>
+          <select id="m_gear_user" ${locked}>${userOptions}</select>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row">
+        <div style="flex:1 1 340px">
+          <label>Image URL (optional)</label>
+          <input id="m_gear_img_url" value="${escapeAttr(g?.image_url || "")}" placeholder="https://..." />
+        </div>
+
+        <div style="flex:1 1 340px">
+          <label>Photo (camera/file)</label>
+          <input id="m_gear_photo" type="file" accept="image/*" capture="environment" />
+          <div class="muted2" style="margin-top:6px">Uploads to bucket: <code>gear-photos</code></div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;justify-content:flex-end">
+        <button class="btn secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn" onclick="${isEdit ? `saveGear('${g.id}')` : `createGear()`}">${isEdit ? "Save changes" : "Create gear"}</button>
+      </div>
+    `);
+  }
+
+  async function createGear(){
     const u = (await sb.auth.getUser()).data.user;
+    const name = val("m_gear_name");
+    if(!name) return alert("Name is required");
 
-    const name = document.getElementById("gearName").value.trim();
-    const category = document.getElementById("gearCategory").value;
-    const urlTyped = document.getElementById("gearImageUrl")?.value?.trim() || null;
-    const file = document.getElementById("gearPhoto")?.files?.[0] || null;
+    const file = document.getElementById("m_gear_photo")?.files?.[0] || null;
+    let image_url = val("m_gear_img_url") || null;
 
-    if(!name){ alert("Enter gear name"); return; }
-
-    let finalImageUrl = urlTyped;
     if(file){
+      try{ image_url = await uploadGearPhoto(file); }
+      catch(e){ return alert("Photo upload failed. Make sure bucket 'gear-photos' exists and is public.\n\n" + (e?.message || e)); }
+    }
+
+    const payload = {
+      name,
+      category: val("m_gear_cat") || "Other",
+      serial_number: val("m_gear_serial") || null,
+      location: val("m_gear_location") || null,
+      storage: val("m_gear_storage") || null,
+      condition: val("m_gear_condition") || null,
+      condition_note: val("m_gear_condition_note") || null,
+      status: val("m_gear_status") || "in_store",
+      current_project_id: val("m_gear_project") || null,
+      last_user_id: val("m_gear_user") || null,
+      image_url,
+      archived: false,
+      created_by: u.id
+    };
+
+    const { data, error } = await sb.from("gear").insert(payload).select("*").single();
+    if(error){
+      return alert(error.message + "\n\nIf this mentions missing columns, run the SQL at the bottom of this file.");
+    }
+
+    await audit({ action:"GEAR_CREATE", gearId: data.id, noteObj: { gear_name: data.name } });
+    closeModal();
+    await loadAll();
+  }
+
+  async function saveGear(id){
+    const g = gear.find(x=>x.id===id);
+    if(!g) return alert("Gear not found");
+
+    const file = document.getElementById("m_gear_photo")?.files?.[0] || null;
+    let image_url = val("m_gear_img_url") || null;
+    if(file){
+      try{ image_url = await uploadGearPhoto(file); }
+      catch(e){ return alert("Photo upload failed: " + (e?.message || e)); }
+    }
+
+    const patch = {
+      name: val("m_gear_name") || g.name,
+      category: val("m_gear_cat") || g.category,
+      serial_number: val("m_gear_serial") || null,
+      storage: val("m_gear_storage") || null,
+      condition: val("m_gear_condition") || null,
+      condition_note: val("m_gear_condition_note") || null,
+      status: val("m_gear_status") || g.status,
+      current_project_id: val("m_gear_project") || null,
+      image_url
+      // NOTE: location + last_user_id locked in UI for edit
+    };
+
+    const { error } = await sb.from("gear").update(patch).eq("id", id);
+    if(error) return alert(error.message);
+
+    await audit({ action:"GEAR_EDIT", gearId: id, noteObj: { gear_name: patch.name } });
+    closeModal();
+    await loadAll();
+  }
+
+  // =========================
+  // ARCHIVE (soft delete)
+  // =========================
+  async function archiveGear(id){
+    const g = gear.find(x=>x.id===id);
+    if(!g) return;
+
+    if(!confirm(`Archive gear "${g.name}"?\n\nArchived items are hidden by default but stay in the database.`)) return;
+
+    const { error } = await sb.from("gear").update({ archived: true, status: "decommissioned" }).eq("id", id);
+    if(error){
+      return alert(error.message + "\n\nIf this says column 'archived' does not exist, run the SQL at the bottom.");
+    }
+
+    await audit({ action:"GEAR_ARCHIVE", gearId: id, noteObj: { gear_name: g.name } });
+    await loadAll();
+  }
+
+  // =========================
+  // MOVEMENTS (checkout / transfer / return)
+  // Stored in audit_log.note JSON + uses bookings RPC for checkout/return
+  // =========================
+  function openMovementModal(gearId, type){
+    const g = gear.find(x=>x.id===gearId);
+    if(!g) return alert("Gear not found");
+
+    const projOptions = `<option value="">— Select project (reason) —</option>` + projects.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+    const verifierOptions = `<option value="">— Select verifier —</option>` + profiles.map(p=>`<option value="${p.id}">${escapeHtml(p.full_name)}</option>`).join("");
+
+    const titleMap = { checkout:"Checkout gear", transfer:"Transfer gear", return:"Return gear" };
+    const subtitleMap = {
+      checkout:"Move gear out of office to another location/person. Requires verifier.",
+      transfer:"Move gear from one person/location to another. Requires verifier.",
+      return:"Move gear back to office. Requires verifier."
+    };
+
+    const now = new Date().toISOString().slice(0,10);
+
+    openModal(titleMap[type], `${g.name} • ${subtitleMap[type]}`, `
+      <div class="row">
+        <div style="flex:1 1 260px">
+          <label>Recipient name (can be non-team)</label>
+          <input id="mv_recipient" placeholder="e.g. Client / Freelancer / Crew name" />
+        </div>
+        <div style="flex:1 1 260px">
+          <label>Verifier (team member)</label>
+          <select id="mv_verifier">${verifierOptions}</select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1 1 260px">
+          <label>From location</label>
+          <input id="mv_from" value="${escapeAttr(g.location || "DDC Office")}" />
+        </div>
+        <div style="flex:1 1 260px">
+          <label>To location</label>
+          <input id="mv_to" placeholder="e.g. Kampala / Set / Client office" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1 1 240px">
+          <label>Date</label>
+          <input id="mv_date" type="date" value="${now}" />
+        </div>
+        <div style="flex:1 1 420px">
+          <label>Project (reason)</label>
+          <select id="mv_project">${projOptions}</select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1 1 100%">
+          <label>Note (optional)</label>
+          <textarea id="mv_note" placeholder="Any extra details..."></textarea>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;justify-content:flex-end">
+        <button class="btn secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn" onclick="commitMovement('${gearId}','${type}')">Confirm ${titleMap[type].split(" ")[0]}</button>
+      </div>
+
+      <div class="muted2" style="margin-top:10px">
+        This records recipient/verifier/locations/date/project inside the audit log.
+      </div>
+    `);
+  }
+
+  async function commitMovement(gearId, type){
+    const g = gear.find(x=>x.id===gearId);
+    if(!g) return alert("Gear not found");
+
+    const recipient = val("mv_recipient") || null;
+    const verifierId = val("mv_verifier") || null;
+    const fromLoc = val("mv_from") || null;
+    const toLoc = val("mv_to") || null;
+    const date = val("mv_date") || null;
+    const projectId = val("mv_project") || null;
+    const note = val("mv_note") || null;
+
+    if(!verifierId) return alert("Verifier is required");
+    if(!projectId) return alert("Project (reason) is required");
+    if(type !== "return" && !toLoc) return alert("To location is required");
+    if(type === "checkout" && !recipient) return alert("Recipient name is required");
+    if(type === "transfer" && !recipient) return alert("Recipient name is required");
+
+    const proj = projects.find(p=>p.id===projectId);
+
+    // 1) For checkout/return, we also update bookings via RPCs you already use.
+    //    For transfer: we only record audit, and optionally update gear location + last_user_id stays via movements later.
+
+    try{
+      if(type === "checkout"){
+        // book/checkout now (RPC)
+        const u = (await sb.auth.getUser()).data.user;
+        const { error } = await sb.rpc("rpc_checkout_gear_now", {
+          p_gear_id: gearId,
+          p_project_id: projectId,
+          p_actor: u.id,
+          p_verifier: verifierId
+        });
+        if(error) throw error;
+
+        // Update gear snapshot fields
+        await sb.from("gear").update({
+          status: "checked_out",
+          current_project_id: projectId,
+          location: toLoc || g.location
+        }).eq("id", gearId);
+
+        await audit({
+          action:"CHECKOUT",
+          gearId, projectId,
+          verifierId,
+          noteObj: { type, gear_name: g.name, recipient, fromLoc, toLoc, date, project: proj?.name || null, note }
+        });
+      }
+
+      if(type === "transfer"){
+        // transfer doesn't change booking status; it moves custody/location (we store in audit + update location)
+        await sb.from("gear").update({
+          location: toLoc || g.location
+        }).eq("id", gearId);
+
+        await audit({
+          action:"TRANSFER",
+          gearId, projectId,
+          verifierId,
+          noteObj: { type, gear_name: g.name, recipient, fromLoc, toLoc, date, project: proj?.name || null, note }
+        });
+      }
+
+      if(type === "return"){
+        // find active booking
+        const u = (await sb.auth.getUser()).data.user;
+        const b = bookings.find(x => x.gear_id===gearId && x.status!=="returned");
+        if(!b) return alert("No active booking found for this gear.");
+
+        const { error } = await sb.rpc("rpc_return_booking", {
+          p_booking_id: b.id,
+          p_actor: u.id,
+          p_verifier: verifierId
+        });
+        if(error) throw error;
+
+        // update gear snapshot fields
+        await sb.from("gear").update({
+          status: "in_store",
+          current_project_id: null,
+          location: toLoc || "DDC Office"
+        }).eq("id", gearId);
+
+        await audit({
+          action:"RETURN",
+          gearId, projectId,
+          bookingId: b.id,
+          verifierId,
+          noteObj: { type, gear_name: g.name, recipient, fromLoc, toLoc, date, project: proj?.name || null, note }
+        });
+      }
+
+      closeModal();
+      await loadAll();
+      showPage("gear");
+    }catch(e){
+      alert("Movement failed: " + (e?.message || e));
+    }
+  }
+
+  // =========================
+  // PROJECTS
+  // =========================
+  function renderProjects(){
+    const list = document.getElementById("projectList");
+    list.innerHTML = "";
+
+    if(projects.length === 0){
+      list.innerHTML = `<div class="muted">No projects yet. Create one.</div>`;
+      return;
+    }
+
+    projects.forEach(p=>{
+      const leader = p.leader_id ? profiles.find(x=>x.id===p.leader_id) : null;
+
+      list.innerHTML += `
+        <div class="card">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <div class="pill brand">${escapeHtml(p.status || "—")}</div>
+            <button class="btn secondary" onclick="openProjectModal('${p.id}')">Edit</button>
+          </div>
+
+          <h4 style="margin:10px 0 6px">${escapeHtml(p.name || "—")}</h4>
+          <div><span class="muted2">Client:</span> <b>${escapeHtml(p.client || "—")}</b></div>
+          <div><span class="muted2">Destination:</span> <b>${escapeHtml(p.destination || "—")}</b></div>
+          <div><span class="muted2">Leader:</span> <b>${escapeHtml(leader?.full_name || "—")}</b></div>
+          <div class="muted2" style="margin-top:6px">${escapeHtml(p.field_start || "—")} → ${escapeHtml(p.field_end || "—")}</div>
+
+          <div class="divider"></div>
+
+          <div class="muted2"><b>Batch actions</b> (select gears inside Edit)</div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn secondary" onclick="openProjectModal('${p.id}', true)">Batch checkout/return</button>
+            <button class="btn ghost" onclick="markProjectPast('${p.id}')">Mark past</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  function openProjectModal(projectId, jumpToBatch){
+    const isEdit = !!projectId;
+    const p = isEdit ? projects.find(x=>x.id===projectId) : null;
+
+    const title = isEdit ? "Edit Project" : "Create Project";
+    const subtitle = isEdit ? "Add destination, team, affected gear. Use batch checkout/return." : "Create a project first, then attach team + gear.";
+
+    const statusOptions = [
+      {v:"planning", t:"planning"},
+      {v:"scheduled", t:"scheduled"},
+      {v:"active", t:"active"},
+      {v:"past", t:"past"},
+    ].map(o=>{
+      const sel = (p?.status===o.v) ? "selected" : "";
+      return `<option value="${o.v}" ${sel}>${o.t}</option>`;
+    }).join("");
+
+    const leaderOptions = `<option value="">—</option>` + profiles.map(pr=>{
+      const sel = (p?.leader_id===pr.id) ? "selected" : "";
+      return `<option value="${pr.id}" ${sel}>${escapeHtml(pr.full_name)}</option>`;
+    }).join("");
+
+    // multi team members (additional)
+    const selectedTeam = new Set((p?.team_member_ids || []));
+    const teamHtml = profiles.map(pr=>`
+      <div class="checkRow">
+        <input type="checkbox" value="${pr.id}" ${selectedTeam.has(pr.id) ? "checked" : ""} />
+        <div>
+          <div><b>${escapeHtml(pr.full_name)}</b></div>
+          <div class="mini">${escapeHtml(pr.role || "Crew")}</div>
+        </div>
+      </div>
+    `).join("");
+
+    // multi gear affected
+    const selectedGear = new Set((p?.affected_gear_ids || []));
+    const gearHtml = gear.filter(g=>!g.archived).map(g=>`
+      <div class="checkRow">
+        <input type="checkbox" value="${g.id}" ${selectedGear.has(g.id) ? "checked" : ""} />
+        <div>
+          <div><b>${escapeHtml(g.name)}</b> <span class="mini">(${escapeHtml(g.status || "—")})</span></div>
+          <div class="mini">${escapeHtml(g.location || "—")} • ${escapeHtml(g.serial_number || "")}</div>
+        </div>
+      </div>
+    `).join("");
+
+    openModal(title, subtitle, `
+      <div class="row">
+        <div style="flex:1 1 340px">
+          <label>Project name</label>
+          <input id="m_proj_name" value="${escapeAttr(p?.name || "")}" placeholder="Client shoot - Kampala" />
+        </div>
+        <div style="flex:1 1 300px">
+          <label>Client</label>
+          <input id="m_proj_client" value="${escapeAttr(p?.client || "")}" placeholder="Client name" />
+        </div>
+        <div style="flex:1 1 220px">
+          <label>Status</label>
+          <select id="m_proj_status">${statusOptions}</select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1 1 320px">
+          <label>Destination</label>
+          <input id="m_proj_dest" value="${escapeAttr(p?.destination || "")}" placeholder="City / Country / Set location" />
+        </div>
+        <div style="flex:1 1 320px">
+          <label>Leader</label>
+          <select id="m_proj_leader">${leaderOptions}</select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1 1 240px">
+          <label>Field start</label>
+          <input id="m_proj_start" type="date" value="${escapeAttr(p?.field_start || "")}" />
+        </div>
+        <div style="flex:1 1 240px">
+          <label>Field end</label>
+          <input id="m_proj_end" type="date" value="${escapeAttr(p?.field_end || "")}" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <label>Additional team members (multi-select)</label>
+      <div class="checkList" id="m_team_list">${teamHtml || `<div class="muted">No team profiles yet.</div>`}</div>
+
+      <label style="margin-top:14px">Affected gear for this project (multi-select)</label>
+      <div class="checkList" id="m_gear_list">${gearHtml || `<div class="muted">No gear yet.</div>`}</div>
+
+      <div class="divider"></div>
+
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="muted2">
+          Batch actions apply to the selected gear above.
+        </div>
+        <div class="row">
+          <button class="btn secondary" onclick="closeModal()">Cancel</button>
+          <button class="btn" onclick="${isEdit ? `saveProject('${p.id}')` : `createProject()`}">${isEdit ? "Save project" : "Create project"}</button>
+        </div>
+      </div>
+
+      ${isEdit ? `
+        <div class="divider"></div>
+        <h4 style="margin:0;color:var(--brand)">Batch checkout / return</h4>
+        <div class="muted2">Verifier is required. Recipient is optional here (you can add exact recipient per gear movement later).</div>
+
+        <div class="row">
+          <div style="flex:1 1 260px">
+            <label>Verifier</label>
+            <select id="m_batch_verifier">
+              <option value="">—</option>
+              ${profiles.map(pr=>`<option value="${pr.id}">${escapeHtml(pr.full_name)}</option>`).join("")}
+            </select>
+          </div>
+          <div style="flex:1 1 260px">
+            <label>To location (checkout/return)</label>
+            <input id="m_batch_to" placeholder="e.g. Kampala / Set / DDC Office" />
+          </div>
+          <div style="flex:1 1 260px">
+            <label>Date</label>
+            <input id="m_batch_date" type="date" value="${new Date().toISOString().slice(0,10)}" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="btn secondary" onclick="batchCheckout('${p.id}')">Checkout selected gears</button>
+          <button class="btn secondary" onclick="batchReturn('${p.id}')">Return selected gears</button>
+        </div>
+      ` : ``}
+    `);
+
+    if(jumpToBatch){
+      // just a nice UX: scroll to batch section after open
+      setTimeout(()=>{ document.getElementById("modal").scrollTop = 999999; }, 120);
+    }
+  }
+
+  function checkedValues(containerId){
+    const box = document.getElementById(containerId);
+    if(!box) return [];
+    return Array.from(box.querySelectorAll("input[type=checkbox]:checked")).map(x=>x.value);
+  }
+
+  async function createProject(){
+    const u = (await sb.auth.getUser()).data.user;
+    const name = val("m_proj_name");
+    const client = val("m_proj_client");
+    const start = val("m_proj_start");
+    const end = val("m_proj_end");
+    if(!name || !client || !start || !end) return alert("Fill name, client, start, end");
+
+    let status = val("m_proj_status") || "planning";
+    if(status === "planning") status = "scheduled"; // per your rule
+
+    const payload = {
+      name, client,
+      status,
+      destination: val("m_proj_dest") || null,
+      leader_id: val("m_proj_leader") || null,
+      field_start: start,
+      field_end: end,
+      team_member_ids: checkedValues("m_team_list"),
+      affected_gear_ids: checkedValues("m_gear_list"),
+      created_by: u.id
+    };
+
+    const { error } = await sb.from("projects").insert(payload);
+    if(error){
+      return alert(error.message + "\n\nIf this mentions missing columns, run the SQL at the bottom.");
+    }
+    closeModal();
+    await loadAll();
+    showPage("projects");
+  }
+
+  async function saveProject(id){
+    const p = projects.find(x=>x.id===id);
+    if(!p) return alert("Project not found");
+
+    let status = val("m_proj_status") || p.status || "scheduled";
+    if(status === "planning") status = "scheduled";
+
+    const patch = {
+      name: val("m_proj_name") || p.name,
+      client: val("m_proj_client") || p.client,
+      status,
+      destination: val("m_proj_dest") || null,
+      leader_id: val("m_proj_leader") || null,
+      field_start: val("m_proj_start") || p.field_start,
+      field_end: val("m_proj_end") || p.field_end,
+      team_member_ids: checkedValues("m_team_list"),
+      affected_gear_ids: checkedValues("m_gear_list"),
+    };
+
+    const { error } = await sb.from("projects").update(patch).eq("id", id);
+    if(error){
+      return alert(error.message + "\n\nIf this mentions missing columns, run the SQL at the bottom.");
+    }
+
+    closeModal();
+    await loadAll();
+    showPage("projects");
+  }
+
+  async function batchCheckout(projectId){
+    const p = projects.find(x=>x.id===projectId);
+    if(!p) return alert("Project not found");
+    const verifierId = val("m_batch_verifier");
+    const toLoc = val("m_batch_to");
+    const date = val("m_batch_date");
+    if(!verifierId) return alert("Verifier is required");
+    if(!toLoc) return alert("To location is required");
+
+    const selected = checkedValues("m_gear_list");
+    if(selected.length === 0) return alert("Select at least one gear");
+
+    const u = (await sb.auth.getUser()).data.user;
+    let ok = 0, fail = 0;
+
+    for(const gearId of selected){
       try{
-        finalImageUrl = await uploadGearPhoto(file);
+        const { error } = await sb.rpc("rpc_checkout_gear_now", {
+          p_gear_id: gearId,
+          p_project_id: projectId,
+          p_actor: u.id,
+          p_verifier: verifierId
+        });
+        if(error) throw error;
+
+        const g = gear.find(x=>x.id===gearId);
+        await sb.from("gear").update({
+          status:"checked_out",
+          current_project_id: projectId,
+          location: toLoc
+        }).eq("id", gearId);
+
+        await audit({
+          action:"CHECKOUT_BATCH",
+          gearId, projectId,
+          verifierId,
+          noteObj: { type:"checkout", mode:"batch", gear_name:g?.name||null, toLoc, date, project:p.name }
+        });
+        ok++;
       }catch(e){
-        alert("Photo upload failed. Make sure bucket 'gear-photos' exists and is Public.\n\nError: " + (e?.message || e));
-        return;
+        console.warn(e);
+        fail++;
       }
     }
 
-    const payload = { name, category, image_url: finalImageUrl, created_by: u.id };
-    const { data, error } = await sb.from("gear").insert(payload).select("*").single();
-    if(error){ alert(error.message); return; }
-
-    await audit({ action:"GEAR_CREATE", gearId: data.id });
-
-    document.getElementById("gearName").value = "";
-    document.getElementById("gearImageUrl").value = "";
-    document.getElementById("gearPhoto").value = "";
+    alert(`Batch checkout complete.\nSuccess: ${ok}\nFailed: ${fail}`);
     await loadAll();
   }
 
-  async function deleteGear(id){
-    if(!confirm("Delete gear?")) return;
-    const { error } = await sb.from("gear").delete().eq("id", id);
-    if(error){ alert(error.message); return; }
-
-    await audit({ action:"GEAR_DELETE", gearId: id });
-    await loadAll();
-  }
-
-  async function addProject(){
-    const u = (await sb.auth.getUser()).data.user;
-    const payload = {
-      name: document.getElementById("projName").value.trim(),
-      client: document.getElementById("projClient").value.trim(),
-      status: document.getElementById("projStatus").value,
-      leader_id: document.getElementById("projLeader").value || null,
-      field_start: document.getElementById("projFieldStart").value,
-      field_end: document.getElementById("projFieldEnd").value,
-      created_by: u.id
-    };
-    if(!payload.name || !payload.client || !payload.field_start || !payload.field_end){
-      alert("Fill project name, client, start, end"); return;
-    }
-    const { error } = await sb.from("projects").insert(payload);
-    if(error){ alert(error.message); return; }
-
-    document.getElementById("projName").value = "";
-    document.getElementById("projClient").value = "";
-    await loadAll();
-  }
-
-  // =========================
-  // BOOKINGS via RPC (race-safe)
-  // Requires your RPCs:
-  // - rpc_book_gear
-  // - rpc_checkout_gear_now
-  // - rpc_return_booking
-  // =========================
-  async function bookOne(projectId){
-    const u = (await sb.auth.getUser()).data.user;
-    const gearId = document.getElementById(`gearPick-${projectId}`).value;
+  async function batchReturn(projectId){
     const p = projects.find(x=>x.id===projectId);
-    if(!p){ alert("Project not found"); return; }
+    if(!p) return alert("Project not found");
+    const verifierId = val("m_batch_verifier");
+    const toLoc = val("m_batch_to") || "DDC Office";
+    const date = val("m_batch_date");
+    if(!verifierId) return alert("Verifier is required");
 
-    const { data, error } = await sb.rpc("rpc_book_gear", {
-      p_gear_id: gearId,
-      p_project_id: projectId,
-      p_start: p.field_start,
-      p_end: p.field_end,
-      p_actor: u.id
-    });
+    const selected = checkedValues("m_gear_list");
+    if(selected.length === 0) return alert("Select at least one gear");
 
-    if(error){
-      alert("Book failed: " + error.message);
-      return;
-    }
-
-    await audit({ action:"BOOK", gearId, projectId, note:"Booked for project date range" });
-    await loadAll();
-  }
-
-  async function checkoutOne(projectId){
     const u = (await sb.auth.getUser()).data.user;
-    const gearId = document.getElementById(`gearPick-${projectId}`).value;
-    const verifierId = document.getElementById(`verPick-${projectId}`).value;
+    let ok = 0, fail = 0;
 
-    const { data, error } = await sb.rpc("rpc_checkout_gear_now", {
-      p_gear_id: gearId,
-      p_project_id: projectId,
-      p_actor: u.id,
-      p_verifier: verifierId
-    });
+    for(const gearId of selected){
+      const b = bookings.find(x => x.gear_id===gearId && x.status!=="returned");
+      if(!b){ fail++; continue; }
 
-    if(error){
-      alert("Checkout failed: " + error.message);
-      return;
+      try{
+        const { error } = await sb.rpc("rpc_return_booking", {
+          p_booking_id: b.id,
+          p_actor: u.id,
+          p_verifier: verifierId
+        });
+        if(error) throw error;
+
+        const g = gear.find(x=>x.id===gearId);
+        await sb.from("gear").update({
+          status:"in_store",
+          current_project_id: null,
+          location: toLoc
+        }).eq("id", gearId);
+
+        await audit({
+          action:"RETURN_BATCH",
+          gearId, projectId,
+          bookingId: b.id,
+          verifierId,
+          noteObj: { type:"return", mode:"batch", gear_name:g?.name||null, toLoc, date, project:p.name }
+        });
+        ok++;
+      }catch(e){
+        console.warn(e);
+        fail++;
+      }
     }
 
-    await audit({ action:"CHECKOUT", gearId, projectId, verifierId, note:"Checked out (now)" });
+    // per your rule: after return becomes "past"
+    await sb.from("projects").update({ status:"past" }).eq("id", projectId);
+
+    alert(`Batch return complete.\nSuccess: ${ok}\nFailed: ${fail}\nProject marked as PAST.`);
     await loadAll();
   }
 
-  async function returnOne(projectId){
-    const u = (await sb.auth.getUser()).data.user;
-    const gearId = document.getElementById(`gearPick-${projectId}`).value;
-    const verifierId = document.getElementById(`verPick-${projectId}`).value;
+  async function markProjectPast(projectId){
+    if(!confirm("Mark this project as PAST?")) return;
+    const { error } = await sb.from("projects").update({ status:"past" }).eq("id", projectId);
+    if(error) return alert(error.message);
+    await loadAll();
+  }
 
-    const b = bookings.find(x => x.project_id===projectId && x.gear_id===gearId && x.status!=="returned");
-    if(!b){ alert("No active booking for that gear in this project"); return; }
+  // =========================
+  // TRACKING (simple)
+  // =========================
+  function renderTracking(){
+    const list = document.getElementById("trackingList");
+    list.innerHTML = "";
+    gear.filter(g=>!g.archived).forEach(g=>{
+      const b = bookings.find(x => x.gear_id===g.id && x.status!=="returned");
+      const proj = b ? projects.find(p=>p.id===b.project_id) : null;
+      const user = g.last_user_id ? profiles.find(p=>p.id===g.last_user_id) : null;
 
-    const { data, error } = await sb.rpc("rpc_return_booking", {
-      p_booking_id: b.id,
-      p_actor: u.id,
-      p_verifier: verifierId
+      list.innerHTML += `
+        <div class="card">
+          <div class="pill ${pillForGearStatus(g.status).cls}">${pillForGearStatus(g.status).txt}</div>
+          <h4 style="margin:10px 0 6px">${escapeHtml(g.name||"—")}</h4>
+          <div><span class="muted2">Location:</span> <b>${escapeHtml(g.location||"—")}</b></div>
+          <div><span class="muted2">User:</span> <b>${escapeHtml(user?.full_name||"—")}</b></div>
+          <div><span class="muted2">Project:</span> <b>${escapeHtml(proj?.name||"—")}</b></div>
+        </div>
+      `;
     });
+  }
 
-    if(error){
-      alert("Return failed: " + error.message);
+  // =========================
+  // AUDIT RENDER
+  // =========================
+  function renderAudit(){
+    const box = document.getElementById("auditList");
+    box.innerHTML = "";
+    if(!auditRows.length){
+      box.innerHTML = `<div class="muted">No audit rows yet.</div>`;
       return;
     }
 
-    await audit({ action:"RETURN", gearId, projectId, bookingId: b.id, verifierId, note:"Returned" });
-    await loadAll();
+    auditRows.forEach(a=>{
+      const actor = a.actor ? (profiles.find(p=>p.id===a.actor)?.full_name || a.actor) : "—";
+      const verifier = a.verifier ? (profiles.find(p=>p.id===a.verifier)?.full_name || a.verifier) : "—";
+      const when = a.created_at ? new Date(a.created_at).toLocaleString() : "—";
+
+      let notePretty = "";
+      try{
+        if(a.note){
+          const obj = JSON.parse(a.note);
+          notePretty = `<div class="muted2" style="margin-top:8px"><b>Details:</b> ${escapeHtml(JSON.stringify(obj))}</div>`;
+        }
+      }catch{}
+
+      box.innerHTML += `
+        <div class="card" style="margin-bottom:10px">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <div class="pill brand">${escapeHtml(a.action)}</div>
+            <div class="muted2">${escapeHtml(when)}</div>
+          </div>
+          <div style="margin-top:8px">
+            <div><b>Actor:</b> ${escapeHtml(actor)}</div>
+            <div><b>Verifier:</b> ${escapeHtml(verifier)}</div>
+            ${notePretty}
+          </div>
+        </div>
+      `;
+    });
   }
+
+  // =========================
+  // TEAM RENDER
+  // =========================
+  function renderTeam(){
+    const list = document.getElementById("teamList");
+    list.innerHTML = "";
+    profiles.forEach(p=>{
+      list.innerHTML += `
+        <div class="card">
+          <div class="pill">${escapeHtml(p.role || "Crew")}</div>
+          <h4 style="margin:10px 0 6px">${escapeHtml(p.full_name || "—")}</h4>
+          <div class="muted2">${escapeHtml(p.id)}</div>
+        </div>
+      `;
+    });
+  }
+
+  // =========================
+  // UTIL
+  // =========================
+  function val(id){ return (document.getElementById(id)?.value || "").trim(); }
+  function escapeHtml(s){
+    return String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");
+  }
+  function escapeAttr(s){ return escapeHtml(s).replaceAll("\n"," "); }
 
   // =========================
   // BOOT
@@ -633,5 +1400,38 @@
     showPage("gear");
   })();
 </script>
+
+<!--
+========================================================
+SUPABASE SQL (REQUIRED for these UI fields to work)
+Run in Supabase → SQL Editor (copy/paste)
+
+1) Gear extra fields + archive flag
+--------------------------------------------------------
+alter table public.gear
+  add column if not exists serial_number text,
+  add column if not exists location text,
+  add column if not exists storage text,
+  add column if not exists condition text,
+  add column if not exists condition_note text,
+  add column if not exists status text default 'in_store',
+  add column if not exists current_project_id uuid references public.projects(id) on delete set null,
+  add column if not exists last_user_id uuid references public.profiles(id) on delete set null,
+  add column if not exists archived boolean default false;
+
+2) Project extra fields for destination + multi team + affected gear
+--------------------------------------------------------
+alter table public.projects
+  add column if not exists destination text,
+  add column if not exists team_member_ids uuid[] default '{}'::uuid[],
+  add column if not exists affected_gear_ids uuid[] default '{}'::uuid[];
+
+3) Storage bucket
+--------------------------------------------------------
+Create bucket: gear-photos (Public ON)
+
+========================================================
+-->
 </body>
 </html>
+
