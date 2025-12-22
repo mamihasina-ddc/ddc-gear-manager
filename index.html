@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-  <title>DDC Gear Manager (Supabase Ready)</title>
+  <title>DDC Gear Manager (Supabase)</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#121212;color:#fff;margin:0}
@@ -22,12 +22,14 @@
     .muted{color:rgba(255,255,255,.75)}
     .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
     .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-weight:800;font-size:.85em}
+    img.thumb{width:100%;max-height:180px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,.12);margin-top:10px}
+    code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:8px}
   </style>
 </head>
 <body>
 <header>
   <h1>DDC Gear Manager — Supabase</h1>
-  <div class="muted">Shared multi-user + Verifier on Checkout/Return</div>
+  <div class="muted">Password login • Camera upload • Verifier on checkout/return • Audit CSV</div>
 </header>
 
 <div class="container">
@@ -35,17 +37,20 @@
   <!-- AUTH -->
   <div id="authBox" class="card">
     <h3 style="color:#ff6b35;margin:0 0 8px;">Sign in</h3>
-    <div class="row">
-      <div style="flex:1 1 280px">
-        <label>Email</label>
-        <input id="email" type="email" placeholder="name@company.com" />
-      </div>
-      <div style="flex:0 0 auto;align-self:end">
-        <button class="btn" onclick="signIn()">Send Magic Link</button>
-      </div>
+
+    <label>Email</label>
+    <input id="email" type="email" placeholder="name@company.com" />
+
+    <label style="margin-top:10px;">Password</label>
+    <input id="password" type="password" placeholder="••••••••" />
+
+    <div class="row" style="margin-top:12px;">
+      <button class="btn" onclick="signUp()">Sign up</button>
+      <button class="btn secondary" onclick="signInPassword()">Sign in</button>
     </div>
+
     <div class="muted" style="margin-top:8px;">
-      Uses Supabase Email OTP (magic link). Open the link on the same device/browser.
+      Use <b>Sign up</b> once, then <b>Sign in</b>. (No magic links needed.)
     </div>
   </div>
 
@@ -66,27 +71,42 @@
       <button class="btn" onclick="showPage('gear')">Gear</button>
       <button class="btn" onclick="showPage('projects')">Projects</button>
       <button class="btn" onclick="showPage('tracking')">Tracking</button>
+      <button class="btn" onclick="showPage('audit')">Audit</button>
       <button class="btn" onclick="showPage('team')">Team</button>
     </nav>
 
     <!-- GEAR -->
     <div id="page-gear" class="card">
       <h3 style="color:#ff6b35;margin:0 0 8px;">Gear</h3>
+
       <div class="row">
         <div style="flex:1 1 260px">
           <label>Name</label>
           <input id="gearName" placeholder="Canon EOS C70" />
         </div>
+
         <div style="flex:1 1 220px">
           <label>Category</label>
           <select id="gearCategory">
-            <option>Camera</option><option>Audio</option><option>Lighting</option><option>Stabilization</option><option>Other</option>
+            <option>Camera</option>
+            <option>Audio</option>
+            <option>Lighting</option>
+            <option>Stabilization</option>
+            <option>Other</option>
           </select>
         </div>
+
         <div style="flex:1 1 260px">
-          <label>Image URL</label>
+          <label>Image URL (optional)</label>
           <input id="gearImageUrl" placeholder="https://..." />
         </div>
+
+        <div style="flex:1 1 260px">
+          <label>Photo (camera / file)</label>
+          <input id="gearPhoto" type="file" accept="image/*" capture="environment" />
+          <div class="muted" style="margin-top:6px;">Uploads to bucket: <code>gear-photos</code></div>
+        </div>
+
         <div style="flex:0 0 auto;align-self:end">
           <button class="btn" onclick="addGear()">Add</button>
         </div>
@@ -137,14 +157,28 @@
         </div>
       </div>
 
+      <div class="muted" style="margin-top:8px;">
+        Actions are per project: <b>Book</b> (date range), <b>Checkout</b> (requires verifier), <b>Return</b> (requires verifier).
+      </div>
+
       <div id="projectList" class="grid" style="margin-top:12px;"></div>
     </div>
 
     <!-- TRACKING -->
     <div id="page-tracking" class="card hidden">
       <h3 style="color:#ff6b35;margin:0 0 8px;">Tracking</h3>
-      <div class="muted">Book / Checkout / Return uses RPCs (race-safe). Verifier is required for checkout/return.</div>
+      <div class="muted">Shows current status (available / booked / in-use). Verifier shown for in-use items.</div>
       <div id="trackingList" class="grid" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- AUDIT -->
+    <div id="page-audit" class="card hidden">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h3 style="color:#ff6b35;margin:0;">Audit Log</h3>
+        <button class="btn secondary" onclick="exportAuditCSV()">Export Audit CSV</button>
+      </div>
+      <div class="muted" style="margin-top:8px;">Latest 200 events shown here. Export gives up to 5000.</div>
+      <div id="auditList" style="margin-top:12px;"></div>
     </div>
 
     <!-- TEAM -->
@@ -158,36 +192,50 @@
 
 <script>
   // =========================
-  // SUPABASE CONFIG
+  // SUPABASE CONFIG (YOUR VALUES)
   // =========================
   const SUPABASE_URL = "https://pxfuybgsmsaxmewyuogp.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_vMc9o1aszsI5BjDWLhw9rQ_ODQLdpF7";
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  // In-memory app state (loaded from Supabase)
+  // State
   let me = null;
   let profiles = [];
   let gear = [];
   let projects = [];
   let bookings = [];
+  let auditRows = [];
 
   function showPage(name){
-    ["gear","projects","tracking","team"].forEach(p=>{
+    ["gear","projects","tracking","audit","team"].forEach(p=>{
       document.getElementById("page-"+p).classList.toggle("hidden", p !== name);
     });
   }
-
   function fmt(d){ return d ? String(d) : "—"; }
 
   // =========================
-  // AUTH
+  // AUTH (password)
   // =========================
-  async function signIn(){
+  async function signUp(){
     const email = document.getElementById("email").value.trim();
-    if(!email){ alert("Enter an email"); return; }
-    const { error } = await sb.auth.signInWithOtp({ email });
-    if(error){ alert(error.message); return; }
-    alert("Magic link sent. Open it in the same browser.");
+    const password = document.getElementById("password").value;
+    if(!email || !password) { alert("Enter email + password"); return; }
+
+    const { error } = await sb.auth.signUp({ email, password });
+    if(error) { alert(error.message); return; }
+
+    alert("Account created. Now tap Sign in.");
+  }
+
+  async function signInPassword(){
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    if(!email || !password) { alert("Enter email + password"); return; }
+
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if(error) { alert(error.message); return; }
+
+    location.reload(); // boot() will pick up session
   }
 
   async function signOut(){
@@ -196,12 +244,13 @@
   }
 
   async function ensureProfile(user){
-    // upsert a profile row if missing
-    const { data: existing } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+    const { data: existing, error } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+    if(error){ console.warn(error); }
     if(existing) return;
 
     const fullNameGuess = user.user_metadata?.full_name || (user.email?.split("@")[0] || "User");
-    await sb.from("profiles").insert({ id: user.id, full_name: fullNameGuess, role: "Crew" });
+    const { error: insErr } = await sb.from("profiles").insert({ id: user.id, full_name: fullNameGuess, role: "Crew" });
+    if(insErr){ console.warn(insErr); }
   }
 
   // =========================
@@ -212,22 +261,92 @@
     if(!u) return;
 
     // profiles
-    let r1 = await sb.from("profiles").select("*").order("full_name", { ascending:true });
+    const r1 = await sb.from("profiles").select("*").order("full_name", { ascending:true });
     profiles = r1.data || [];
 
-    // gear/projects/bookings
-    let [r2,r3,r4] = await Promise.all([
+    // gear/projects/bookings/audit
+    const [r2,r3,r4,r5] = await Promise.all([
       sb.from("gear").select("*").order("created_at", { ascending:false }),
       sb.from("projects").select("*").order("created_at", { ascending:false }),
       sb.from("bookings").select("*").order("created_at", { ascending:false }),
+      sb.from("audit_log").select("*").order("created_at", { ascending:false }).limit(200),
     ]);
     gear = r2.data || [];
     projects = r3.data || [];
     bookings = r4.data || [];
+    auditRows = r5.data || [];
 
     renderAll();
   }
 
+  // =========================
+  // AUDIT helper
+  // =========================
+  async function audit({ action, gearId=null, projectId=null, bookingId=null, verifierId=null, note=null }){
+    const u = (await sb.auth.getUser()).data.user;
+    const { error } = await sb.from("audit_log").insert({
+      action,
+      actor: u?.id || null,
+      verifier: verifierId,
+      project_id: projectId,
+      gear_id: gearId,
+      booking_id: bookingId,
+      note
+    });
+    if(error){ console.warn("audit insert failed:", error.message); }
+  }
+
+  async function exportAuditCSV(){
+    const { data, error } = await sb
+      .from("audit_log")
+      .select("*")
+      .order("created_at", { ascending:false })
+      .limit(5000);
+
+    if(error){ alert(error.message); return; }
+
+    const rows = data || [];
+    if(rows.length === 0){ alert("No audit rows yet."); return; }
+
+    const cols = Object.keys(rows[0]);
+    const header = cols.join(",");
+    const csv = [header].concat(rows.map(r =>
+      cols.map(k => JSON.stringify(r[k] ?? "")).join(",")
+    )).join("\n");
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `ddc-audit-${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  // =========================
+  // STORAGE: Gear photo upload
+  // =========================
+  async function uploadGearPhoto(file){
+    const u = (await sb.auth.getUser()).data.user;
+    if(!u) throw new Error("Not signed in");
+
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+    const safeExt = ["jpg","jpeg","png","webp","heic"].includes(ext) ? ext : "jpg";
+    const path = `${u.id}/${Date.now()}.${safeExt}`;
+
+    const { error: upErr } = await sb.storage.from("gear-photos").upload(path, file, {
+      cacheControl: "3600",
+      upsert: false
+    });
+    if(upErr) throw upErr;
+
+    const { data } = sb.storage.from("gear-photos").getPublicUrl(path);
+    return data.publicUrl;
+  }
+
+  // =========================
+  // RENDER
+  // =========================
   function renderAll(){
     // leader dropdown
     const leaderSel = document.getElementById("projLeader");
@@ -243,32 +362,41 @@
     const gearList = document.getElementById("gearList");
     gearList.innerHTML = "";
     gear.forEach(g=>{
+      const img = g.image_url ? `<img class="thumb" src="${g.image_url}" alt="gear photo" />` : "";
       gearList.innerHTML += `
         <div class="card">
           <div class="pill">${g.category}</div>
           <h4 style="margin:8px 0 6px;">${g.name}</h4>
-          <div class="muted">${g.image_url ? g.image_url : ""}</div>
-          <div style="margin-top:10px;" class="row">
+          ${img}
+          <div class="row" style="margin-top:10px;">
             <button class="btn secondary" onclick="deleteGear('${g.id}')">Delete</button>
           </div>
         </div>
       `;
     });
 
-    // project list (+ quick batch actions UI)
+    // project list (actions)
     const projectList = document.getElementById("projectList");
     projectList.innerHTML = "";
     projects.forEach(p=>{
+      const leaderName = p.leader_id ? (profiles.find(x=>x.id===p.leader_id)?.full_name || "—") : "—";
+
       projectList.innerHTML += `
         <div class="card">
           <div class="pill">${p.status}</div>
           <h4 style="margin:8px 0 6px;">${p.name}</h4>
           <div><strong>Client:</strong> ${p.client}</div>
+          <div><strong>Leader:</strong> ${leaderName}</div>
           <div class="muted">${fmt(p.field_start)} → ${fmt(p.field_end)}</div>
 
-          <label style="margin-top:10px;">Action gear</label>
+          <label style="margin-top:10px;">Pick gear</label>
           <select id="gearPick-${p.id}">
             ${gear.map(g=>`<option value="${g.id}">${g.name}</option>`).join("")}
+          </select>
+
+          <label style="margin-top:10px;">Verifier (for checkout/return)</label>
+          <select id="verPick-${p.id}">
+            ${profiles.map(pr=>`<option value="${pr.id}">${pr.full_name}</option>`).join("")}
           </select>
 
           <div class="row" style="margin-top:10px;">
@@ -276,11 +404,6 @@
             <button class="btn" onclick="checkoutOne('${p.id}')">Checkout</button>
             <button class="btn" onclick="returnOne('${p.id}')">Return</button>
           </div>
-
-          <label style="margin-top:10px;">Verifier (for checkout/return)</label>
-          <select id="verPick-${p.id}">
-            ${profiles.map(pr=>`<option value="${pr.id}">${pr.full_name}</option>`).join("")}
-          </select>
         </div>
       `;
     });
@@ -291,17 +414,46 @@
     gear.forEach(g=>{
       const b = bookings.find(x => x.gear_id === g.id && x.status !== "returned");
       const proj = b ? projects.find(p=>p.id===b.project_id) : null;
-      const coV = b?.checkout_verified_by ? profiles.find(p=>p.id===b.checkout_verified_by)?.full_name : "—";
+      const coV = b?.checkout_verified_by ? (profiles.find(p=>p.id===b.checkout_verified_by)?.full_name || "—") : "—";
+      const retV = b?.return_verified_by ? (profiles.find(p=>p.id===b.return_verified_by)?.full_name || "—") : "—";
+
       tracking.innerHTML += `
         <div class="card">
           <div class="pill">${b ? b.status : "available"}</div>
           <h4 style="margin:8px 0 6px;">${g.name}</h4>
           <div><strong>Project:</strong> ${proj ? proj.name : "—"}</div>
           <div class="muted">${b ? `${b.start_date} → ${b.end_date}` : ""}</div>
-          ${b && b.status==="in-use" ? `<div class="muted">Verified by: <strong>${coV}</strong></div>` : ""}
+          ${b && b.status==="in-use" ? `<div class="muted">Checkout verified by: <strong>${coV}</strong></div>` : ""}
+          ${b && b.status==="returned" ? `<div class="muted">Return verified by: <strong>${retV}</strong></div>` : ""}
         </div>
       `;
     });
+
+    // audit list
+    const auditList = document.getElementById("auditList");
+    auditList.innerHTML = "";
+    if(auditRows.length === 0){
+      auditList.innerHTML = `<div class="muted">No audit rows yet.</div>`;
+    }else{
+      auditRows.forEach(a=>{
+        const actor = a.actor ? (profiles.find(p=>p.id===a.actor)?.full_name || a.actor) : "—";
+        const verifier = a.verifier ? (profiles.find(p=>p.id===a.verifier)?.full_name || a.verifier) : "—";
+        const when = a.created_at ? new Date(a.created_at).toLocaleString() : "—";
+        auditList.innerHTML += `
+          <div class="card" style="margin-bottom:10px;">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <div class="pill">${a.action}</div>
+              <div class="muted">${when}</div>
+            </div>
+            <div style="margin-top:8px;">
+              <div><strong>Actor:</strong> ${actor}</div>
+              <div><strong>Verifier:</strong> ${verifier}</div>
+              ${a.note ? `<div class="muted" style="margin-top:6px;">${a.note}</div>` : ``}
+            </div>
+          </div>
+        `;
+      });
+    }
 
     // team list
     const teamList = document.getElementById("teamList");
@@ -318,21 +470,37 @@
   }
 
   // =========================
-  // CRUD: GEAR / PROJECTS
+  // CRUD: Gear / Projects
   // =========================
   async function addGear(){
     const u = (await sb.auth.getUser()).data.user;
-    const payload = {
-      name: document.getElementById("gearName").value.trim(),
-      category: document.getElementById("gearCategory").value,
-      image_url: document.getElementById("gearImageUrl").value.trim() || null,
-      created_by: u.id
-    };
-    if(!payload.name){ alert("Enter gear name"); return; }
-    const { error } = await sb.from("gear").insert(payload);
+
+    const name = document.getElementById("gearName").value.trim();
+    const category = document.getElementById("gearCategory").value;
+    const urlTyped = document.getElementById("gearImageUrl")?.value?.trim() || null;
+    const file = document.getElementById("gearPhoto")?.files?.[0] || null;
+
+    if(!name){ alert("Enter gear name"); return; }
+
+    let finalImageUrl = urlTyped;
+    if(file){
+      try{
+        finalImageUrl = await uploadGearPhoto(file);
+      }catch(e){
+        alert("Photo upload failed. Make sure bucket 'gear-photos' exists and is Public.\n\nError: " + (e?.message || e));
+        return;
+      }
+    }
+
+    const payload = { name, category, image_url: finalImageUrl, created_by: u.id };
+    const { data, error } = await sb.from("gear").insert(payload).select("*").single();
     if(error){ alert(error.message); return; }
+
+    await audit({ action:"GEAR_CREATE", gearId: data.id });
+
     document.getElementById("gearName").value = "";
     document.getElementById("gearImageUrl").value = "";
+    document.getElementById("gearPhoto").value = "";
     await loadAll();
   }
 
@@ -340,6 +508,8 @@
     if(!confirm("Delete gear?")) return;
     const { error } = await sb.from("gear").delete().eq("id", id);
     if(error){ alert(error.message); return; }
+
+    await audit({ action:"GEAR_DELETE", gearId: id });
     await loadAll();
   }
 
@@ -359,6 +529,7 @@
     }
     const { error } = await sb.from("projects").insert(payload);
     if(error){ alert(error.message); return; }
+
     document.getElementById("projName").value = "";
     document.getElementById("projClient").value = "";
     await loadAll();
@@ -366,20 +537,31 @@
 
   // =========================
   // BOOKINGS via RPC (race-safe)
+  // Requires your RPCs:
+  // - rpc_book_gear
+  // - rpc_checkout_gear_now
+  // - rpc_return_booking
   // =========================
   async function bookOne(projectId){
     const u = (await sb.auth.getUser()).data.user;
     const gearId = document.getElementById(`gearPick-${projectId}`).value;
     const p = projects.find(x=>x.id===projectId);
     if(!p){ alert("Project not found"); return; }
-    const { error } = await sb.rpc("rpc_book_gear", {
+
+    const { data, error } = await sb.rpc("rpc_book_gear", {
       p_gear_id: gearId,
       p_project_id: projectId,
       p_start: p.field_start,
       p_end: p.field_end,
       p_actor: u.id
     });
-    if(error){ alert(error.message); return; }
+
+    if(error){
+      alert("Book failed: " + error.message);
+      return;
+    }
+
+    await audit({ action:"BOOK", gearId, projectId, note:"Booked for project date range" });
     await loadAll();
   }
 
@@ -387,13 +569,20 @@
     const u = (await sb.auth.getUser()).data.user;
     const gearId = document.getElementById(`gearPick-${projectId}`).value;
     const verifierId = document.getElementById(`verPick-${projectId}`).value;
-    const { error } = await sb.rpc("rpc_checkout_gear_now", {
+
+    const { data, error } = await sb.rpc("rpc_checkout_gear_now", {
       p_gear_id: gearId,
       p_project_id: projectId,
       p_actor: u.id,
       p_verifier: verifierId
     });
-    if(error){ alert(error.message); return; }
+
+    if(error){
+      alert("Checkout failed: " + error.message);
+      return;
+    }
+
+    await audit({ action:"CHECKOUT", gearId, projectId, verifierId, note:"Checked out (now)" });
     await loadAll();
   }
 
@@ -402,16 +591,21 @@
     const gearId = document.getElementById(`gearPick-${projectId}`).value;
     const verifierId = document.getElementById(`verPick-${projectId}`).value;
 
-    // find active booking for this gear+project
     const b = bookings.find(x => x.project_id===projectId && x.gear_id===gearId && x.status!=="returned");
     if(!b){ alert("No active booking for that gear in this project"); return; }
 
-    const { error } = await sb.rpc("rpc_return_booking", {
+    const { data, error } = await sb.rpc("rpc_return_booking", {
       p_booking_id: b.id,
       p_actor: u.id,
       p_verifier: verifierId
     });
-    if(error){ alert(error.message); return; }
+
+    if(error){
+      alert("Return failed: " + error.message);
+      return;
+    }
+
+    await audit({ action:"RETURN", gearId, projectId, bookingId: b.id, verifierId, note:"Returned" });
     await loadAll();
   }
 
